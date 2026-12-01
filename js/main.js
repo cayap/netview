@@ -5,17 +5,23 @@ import { draw, drawText, LARGE, LEVEL } from './draw.js';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
-const state = { model: null, set: null, busField: '', branchField: '', units: 'pu', selected: null, scale: 1, opening: 1 };
+const state = { model: null, set: null, busField: '', branchField: '', units: 'pu', selected: null, pinned: new Set(), scale: 1, opening: 1 };
 
 function update(patch) {
   Object.assign(state, patch);
   if (!state.model) return;
-  draw(svg, state, selected => update({ selected }));
+  draw(svg, state, pick);
   legend();
   details();
 }
 
 // ---- legend and details ----
+// clicking an element lists its values; a bus is also pinned, keeping its label on the diagram until clicked again
+function pick(selected) {
+  if (state.model.isBus(selected) && !state.pinned.delete(selected)) state.pinned.add(selected);
+  update({ selected });
+}
+
 // ---- terminal tables ----
 const make = (tag, parent, className, text) => {
   const e = parent.appendChild(document.createElement(tag));
@@ -119,6 +125,7 @@ function legend() {
     if (arrow) rows.push(['Arrows', `Flow of ${arrowLabel ?? set.fields[arrow === true ? branchField : arrow].label}`]);
   }
   if (state.model.network.buses.length > LARGE && (busField || branchField)) rows.push(['Values', 'Zoom in, or point at an element']);
+  rows.push(['Click a bus', 'Pin or unpin its value']);
   if (state.model.network.injections.some(i => i.letters === 'SC')) rows.push(['Double circle', 'Synchronous condenser']);
   if (set.fault) rows.push(['Pulse', set.failed ? 'The fault' : 'The fault; If in magenta']);
   table(host, rows);
@@ -246,7 +253,7 @@ async function openCase(id) {
   options($('kind'), model.kinds.map(k => [k, KIND_NAMES[k] ?? k]));
   options($('faultType'), model.faultTypes.map(t => [t, t]));
   options($('faultBus'), model.faultBuses.map(b => [b, `bus ${busNumber(b)}`]));
-  update({ model, selected: null, ...readStudy(model) });
+  update({ model, selected: null, pinned: new Set(), ...readStudy(model) });
   home();
 }
 

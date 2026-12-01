@@ -85,6 +85,7 @@ export async function loadCase(id) {
 
   return {
     levels, levelColour,
+    isBus: element => buses.has(element) || dcBuses.has(element),
     network, drawing, nameOf, fetchSet, texts, label, shownField, seconds,
     // the lowest and highest bus value of a field
     range(set, field) {

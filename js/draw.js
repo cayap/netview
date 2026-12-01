@@ -13,11 +13,11 @@ const GAP = 3;                                  // screen pixels between an elem
 
 // the elements, each a clickable group with its data-id
 function drawNetwork(group, state, pick) {
-  const { model, selected } = state;
+  const { model, selected, pinned } = state;
   const { network, drawing } = model;
   const colour = busColour(state);
   const element = id => {
-    const g = node('g', group, { class: id === selected ? 'el on' : 'el', tabindex: 0, role: 'button', 'aria-label': model.nameOf(id), 'data-id': id });
+    const g = node('g', group, { class: id === selected && !model.isBus(id) || pinned.has(id) ? 'el on' : 'el', tabindex: 0, role: 'button', 'aria-label': model.nameOf(id), 'data-id': id });
     g.addEventListener('click', () => pick(id));
     g.addEventListener('keydown', e => { if (e.key === 'Enter') pick(id); });
     return g;
@@ -109,13 +109,13 @@ const middle = ([x1, y1, x2, y2]) => [(x1 + x2) / 2, (y1 + y2) / 2];
 const along = points => { const [[x1, y1], [x2, y2]] = longest(points); return [(x1 + x2) / 2, (y1 + y2) / 2]; };
 
 // bus numbers and values; each has one spot and may overlap its neighbours when zoomed out
-function drawLabels(group, { model, set, busField, branchField, units, scale: viewed, opening }, seen) {
+function drawLabels(group, { model, set, busField, branchField, units, scale: viewed, opening, pinned, pinField }, seen) {
   const { network, drawing } = model;
   const { scale, grown } = textScale(viewed, opening);
   // several lines are stacked about the spot: centred on it, or ending on it where the text sits above something
-  const write = (lines, kind, { x, y, anchor, baseline }) => {
+  const write = (lines, kind, { x, y, anchor, baseline }, size = SIZE[kind] * grown * scale) => {
     const text = node('text', group,
-      { class: kind, x, y, 'dominant-baseline': baseline, style: `font-size: ${SIZE[kind] * grown * scale}px; text-anchor: ${anchor}` });
+      { class: kind, x, y, 'dominant-baseline': baseline, style: `font-size: ${size}px; text-anchor: ${anchor}` });
     const all = [lines].flat();
     const up = (all.length - 1) * (baseline === 'central' ? 0.5 : 1);
     all.forEach((line, k) => node('tspan', text, { x, dy: `${k ? 1 : -up}em` }, line));
@@ -127,10 +127,13 @@ function drawLabels(group, { model, set, busField, branchField, units, scale: vi
     if (!seen(middle(bar))) continue;
     const [x, y] = label.length ? label : [(bar[0] + bar[2]) / 2, bar[1] - 6];
     write(busNumber(b.id), 'number', { x, y, anchor: 'middle', baseline: 'auto' });
-    if (!busField) continue;
-    const { stack, plain } = set.fields[busField];
-    const lines = stack ? stacked(model, set, b.id, stack, units, plain) : model.label(set, b.id, busField, units);
-    write(lines, 'value', busSpot(bar, gap));
+    // a pinned bus shows its value at any zoom, at full size on screen however far out the view is
+    const held = pinned.has(b.id);
+    const field = held ? pinField : busField;
+    if (!field) continue;
+    const { stack, plain } = set.fields[field];
+    const lines = stack ? stacked(model, set, b.id, stack, units, plain) : model.label(set, b.id, field, units);
+    if (lines !== undefined) write(lines, 'value', busSpot(bar, gap), held ? SIZE.value * Math.max(grown * scale, viewed) : undefined);
   }
 
   // DC buses show their voltage whenever the AC buses show a voltage
@@ -138,8 +141,9 @@ function drawLabels(group, { model, set, busField, branchField, units, scale: vi
     const { bar } = drawing.dcBuses[b.id];
     if (!seen(middle(bar))) continue;
     write(`DC${b.id.slice(5)}`, 'number', { x: Math.max(bar[0], bar[2]) + 18, y: bar[1] - 3, anchor: 'middle', baseline: 'auto' });
-    const value = busField && busField !== 'angle' ? model.label(set, b.id, 'Vdc', units) : undefined;
-    if (value !== undefined) write(value, 'value', busSpot(bar, gap));
+    const held = pinned.has(b.id);
+    const value = (held || busField && busField !== 'angle') && set.fields.Vdc ? model.label(set, b.id, 'Vdc', units) : undefined;
+    if (value !== undefined) write(value, 'value', busSpot(bar, gap), held ? SIZE.value * Math.max(grown * scale, viewed) : undefined);
   }
 
   if (!branchField) return;
@@ -201,7 +205,9 @@ export function drawText(svg, state) {
   const bare = failed || (large && state.opening / state.scale < DETAIL);
   // voltage levels are told by colour alone
   const shown = state.busField === LEVEL ? { ...state, busField: '' } : state;
-  drawLabels(group, bare ? { ...state, busField: '', branchField: '' } : shown, large ? onScreen(svg) : () => true);
+  // a pinned bus shows the chosen quantity, or the study's first where the choice has no value to show
+  const pinField = failed ? '' : shown.busField || state.model.busFields(state.set)[0];
+  drawLabels(group, { ...(bare ? { ...state, busField: '', branchField: '' } : shown), pinField }, large ? onScreen(svg) : () => true);
   if (where && !failed) drawFaultCurrent(group, state, where.bus);
 }
 
