@@ -1,6 +1,6 @@
 // Loads a case and answers questions about it. Never touches the page.
 async function load(file) {
-  const r = await fetch(file);
+  const r = await fetch(`${file}?v=a0fe127`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return r.json();
 }

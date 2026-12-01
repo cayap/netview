@@ -1,12 +1,12 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file holds what is being looked at and everything around the diagram: controls, legend, details, zoom and pan.
-import { loadCases, loadCase, busNumber } from './data.js';
-import { draw, drawText, LEVEL } from './draw.js';
-import { encode, decode } from './persist.js';
-import { scaleFor, gradient, along } from './colours.js';
-import { buildReference } from './reference.js';
-import { valueTables } from './values.js';
-import { conventions } from './conventions.js';
+import { loadCases, loadCase, busNumber } from './data.js?v=a0fe127';
+import { draw, drawText, LEVEL } from './draw.js?v=a0fe127';
+import { encode, decode } from './persist.js?v=a0fe127';
+import { scaleFor, gradient, along } from './colours.js?v=a0fe127';
+import { buildReference } from './reference.js?v=a0fe127';
+import { valueTables } from './values.js?v=a0fe127';
+import { conventions } from './conventions.js?v=a0fe127';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
