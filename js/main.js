@@ -1,12 +1,13 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file holds what is being looked at and everything around the diagram: controls, legend, details, zoom and pan.
-import { loadCases, loadCase, busNumber } from './data.js?v=a0fe127';
-import { draw, drawText, LEVEL } from './draw.js?v=a0fe127';
-import { encode, decode } from './persist.js?v=a0fe127';
-import { scaleFor, gradient, along } from './colours.js?v=a0fe127';
-import { buildReference } from './reference.js?v=a0fe127';
-import { valueTables } from './values.js?v=a0fe127';
-import { conventions } from './conventions.js?v=a0fe127';
+import { loadCases, loadCase, busNumber } from './data.js?v=47e853d';
+import { draw, drawText, LEVEL } from './draw.js?v=47e853d';
+import { encode, decode } from './persist.js?v=47e853d';
+import { scaleFor, gradient, along } from './colours.js?v=47e853d';
+import { buildReference } from './reference.js?v=47e853d';
+import { valueTables } from './values.js?v=47e853d';
+import { conventions } from './conventions.js?v=47e853d';
+import { CHANGELOG } from './changelog.js?v=47e853d';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
@@ -82,6 +83,14 @@ function details() {
   host.replaceChildren();
   heading(host, model.nameOf(selected));
   tablesOf(host, valueTables(set, selected));
+  // a bus that can be faulted, and is not the faulted one, has a button for the fault there, from a power flow too
+  const type = $('faultType').value;
+  if (model.faultBuses(type).includes(selected) && set.fault?.bus !== selected) {
+    const button = make('button', host, '', 'Fault here');
+    button.type = 'button';
+    button.title = `Show the ${type} fault at this bus`;
+    button.addEventListener('click', () => faultAt(selected));
+  }
 }
 
 // ---- the values of the element under the pointer ----
@@ -141,7 +150,9 @@ function legend() {
     const { label, arrow, arrowLabel, stack } = set.fields[branchField];
     rows.push(['Branch', stack ? `Current, ${names(stack)}` : label, set.fields[model.shownField(set, branchField, units)].unit]);
     if (arrow) rows.push(['Arrows', `Direction of ${arrowLabel ?? set.fields[arrow === true ? branchField : arrow].label}`]);
+    rows.push(['Width', 'Size of the quantity']);
   }
+  if (busField === 'inj') rows.push(['Symbols', 'P at generators, loads']);
   if (set.fault) rows.push(['Fault', 'Faulted bus and its current']);
   const body = table(host, rows);
   // the fault's current is written in the colour of its row
@@ -173,7 +184,7 @@ function showOptions(select, set, fields, wanted) {
 // the study the controls point at
 function readStudy(model) {
   const kind = $('kind').value;
-  $('faultTypeBox').hidden = $('faultBusBox').hidden = kind !== 'shortcircuit';
+  $('faultTypeBox').hidden = $('faultBusBox').hidden = $('faultStep').hidden = kind !== 'shortcircuit';
   const set = model.setFor({ kind, faultType: $('faultType').value, faultBus: $('faultBus').value });
   // a case with no solution has nothing to show, and leaves the boxes as they were for the next one
   $('nosolution').hidden = !set.failed;
@@ -200,14 +211,46 @@ async function chooseStudy() {
   await model.fetchSet(model.setFor({ kind: $('kind').value, faultType: $('faultType').value, faultBus: $('faultBus').value }));
   update(readStudy(model));
 }
-// the buses offered are those with a solution for the type of fault
-const faultBuses = model => options($('faultBus'), model.faultBuses($('faultType').value).map(b => [b, `bus ${busNumber(b)}`]));
-for (const id of ['kind', 'faultType', 'faultBus']) {
+// the buses offered are those with a solution for the type of fault, in the order asked for; in order of severity each is
+// given with its fault current
+function faultBuses(model) {
+  const type = $('faultType').value, order = $('faultOrder').value;
+  options($('faultBus'), model.faultBuses(type, order).map(bus => {
+    const current = model.faultCurrent(type, bus);
+    return [bus, `bus ${busNumber(bus)}${order === 'severity' && current !== undefined ? `  ${current.toFixed(1)} kA` : ''}`];
+  }));
+}
+for (const id of ['kind', 'faultType', 'faultOrder', 'faultBus']) {
   $(id).addEventListener('change', () => {
-    if (id === 'faultType') faultBuses(state.model);
+    if (id === 'faultType' || id === 'faultOrder') faultBuses(state.model);
     chooseStudy().catch(fail);
   });
 }
+
+// the fault at this bus, at the type of fault chosen; from a power flow too
+function faultAt(bus) {
+  $('kind').value = 'shortcircuit';
+  faultBuses(state.model);
+  $('faultBus').value = bus;
+  chooseStudy().catch(fail);
+}
+
+// to the previous or next fault in the order the list is in, round the end
+function stepFault(way) {
+  const buses = [...$('faultBus').options].map(o => o.value);
+  if (buses.length < 2) return;
+  $('faultBus').value = buses[(buses.indexOf($('faultBus').value) + way + buses.length) % buses.length];
+  chooseStudy().catch(fail);
+}
+$('faultPrev').addEventListener('click', () => stepFault(-1));
+$('faultNext').addEventListener('click', () => stepFault(1));
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  if ($('kind').value !== 'shortcircuit' || typing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  stepFault(e.key === 'ArrowRight' ? 1 : -1);
+});
 $('busShow').addEventListener('change', () => update({ busField: $('busShow').value }));
 $('branchShow').addEventListener('change', () => update({ branchField: $('branchShow').value }));
 $('units').addEventListener('change', () => update({ units: $('units').value }));
@@ -330,7 +373,7 @@ function save() {
     if (!state.model || !view) return;
     const [x, y, w, h] = view;
     const here = encode({
-      case: $('case').value, study: $('kind').value, fault: $('faultType').value, at: $('faultBus').value,
+      case: $('case').value, study: $('kind').value, fault: $('faultType').value, at: $('faultBus').value, order: $('faultOrder').value,
       bus: state.busField, branch: state.branchField, units: state.units, pin: [...state.pinned], sel: state.selected ?? undefined,
       zoom: [state.opening / state.scale, x + w / 2, y + h / 2],
     });
@@ -341,7 +384,28 @@ function save() {
 // ---- the panels over the lower right, the symbol reference and the help on pinning: shut until asked for, one at a time, and
 // shut again by Esc or a reset ----
 buildReference($('reference'));
-const PANELS = { reference: 'symbols', help: 'pins', notes: 'conventions' };       // each panel, and the button that shows it
+// each panel, and the button that shows it; "latest", the note of what is new, has none and is shown by a reset
+const PANELS = { reference: 'symbols', help: 'interactivity', notes: 'conventions', history: 'changelog', latest: null };
+
+// the changelog: the latest version alone, for the note a reset shows, and every version for the changelog button
+function buildChangelog() {
+  const latest = $('latest'), [now] = CHANGELOG;
+  heading(latest, `What's new in version ${now.version}`);
+  make('div', latest, 'when', now.date);
+  const items = make('ul', latest);
+  for (const change of now.changes) make('li', items, '', change);
+  const close = make('button', latest, '', 'Close');
+  close.type = 'button';
+  close.addEventListener('click', () => showPanel(null));
+  const history = $('history');
+  heading(history, 'Changelog');
+  for (const { version, date, changes } of CHANGELOG) {
+    make('h3', history, '', `Version ${version}, ${date}`);
+    const entries = make('ul', history);
+    for (const change of changes) make('li', entries, '', change);
+  }
+}
+buildChangelog();
 
 // the conventions of the study being looked at: its bases, reference bus and fault come from its data
 function buildNotes() {
@@ -359,18 +423,18 @@ function buildNotes() {
 function showPanel(name) {
   for (const [panel, button] of Object.entries(PANELS)) {
     $(panel).hidden = panel !== name;
-    $(button).setAttribute('aria-expanded', String(panel === name));
+    if (button) $(button).setAttribute('aria-expanded', String(panel === name));
   }
 }
-for (const [panel, button] of Object.entries(PANELS)) $(button).addEventListener('click', () => showPanel($(panel).hidden ? panel : null));
+for (const [panel, button] of Object.entries(PANELS)) if (button) $(button).addEventListener('click', () => showPanel($(panel).hidden ? panel : null));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showPanel(null); });
 
 // ---- reset: back to what a first visit shows, in the theme too ----
 let caseIds = [];
 $('reset').addEventListener('click', () => {
-  for (const id of ['kind', 'faultType', 'faultBus']) $(id).selectedIndex = 0;
+  for (const id of ['kind', 'faultType', 'faultOrder', 'faultBus']) $(id).selectedIndex = 0;
   $('units').value = 'pu';
-  showPanel(null);
+  showPanel('latest');       // what is new, once the page is back to its first look
   const sameCase = $('case').value === caseIds[0];       // the view then glides back rather than jumping
   $('case').value = caseIds[0];
   paint('light', true);
@@ -391,6 +455,7 @@ async function openCase(id, saved = {}, glide = false) {
   options($('faultType'), model.faultTypes.map(t => [t, t]));
   choose($('kind'), saved.study);
   choose($('faultType'), saved.fault);
+  choose($('faultOrder'), saved.order);
   faultBuses(model);
   choose($('faultBus'), saved.at);
   await model.fetchSet(model.setFor({ kind: $('kind').value, faultType: $('faultType').value, faultBus: $('faultBus').value }));

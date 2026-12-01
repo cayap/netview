@@ -7,7 +7,7 @@
 // zoom is how far in from the opening view, then the centre in drawing units; it holds up when the window is another size.
 
 // the fields in the order they are written
-const TEXT = ['case', 'study', 'fault', 'at', 'bus', 'branch', 'units', 'sel'];
+const TEXT = ['case', 'study', 'fault', 'at', 'order', 'bus', 'branch', 'units', 'sel'];
 
 // state: the same names, with pin a list and zoom [z, x, y]; a field that is undefined is left out
 export function encode(state) {

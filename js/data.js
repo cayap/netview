@@ -1,6 +1,8 @@
 // Loads a case and answers questions about it. Never touches the page.
+import { derive } from './derived.js?v=47e853d';
+
 async function load(file) {
-  const r = await fetch(`${file}?v=a0fe127`);
+  const r = await fetch(`${file}?v=47e853d`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return r.json();
 }
@@ -40,6 +42,7 @@ export async function loadCase(id) {
   const dcBuses = byId(network.dcBuses ?? []), dcBranches = byId(network.dcBranches ?? []);
   const { sets } = data;
   for (const set of sets) expand(set);
+  for (const set of sets) if (set.kind === 'powerflow') derive(set, network, nameOf);
   const faults = sets.filter(s => s.fault && !s.failed);      // a fault with no solution is not offered
 
   function nameOf(element) {
@@ -103,8 +106,14 @@ export async function loadCase(id) {
     },
     kinds: [...new Set(sets.filter(s => !s.failed).map(s => s.kind))],
     faultTypes: [...new Set(faults.map(s => s.fault.type))],
-    // the buses with a solution for this type of fault
-    faultBuses: type => [...new Set(faults.filter(s => s.fault.type === type).map(s => s.fault.bus))],
+    // the buses with a solution for this type of fault, by bus number or, as "severity", the largest fault current first
+    faultBuses: (type, order = 'bus') => {
+      const same = faults.filter(s => s.fault.type === type);
+      if (order === 'severity') same.sort((a, b) => (b.current ?? 0) - (a.current ?? 0));
+      return [...new Set(same.map(s => s.fault.bus))];
+    },
+    // a fault's largest phase current in kA, or undefined where the data does not give it
+    faultCurrent: (type, bus) => faults.find(s => s.fault.type === type && s.fault.bus === bus)?.current,
     setFor: ({ kind, faultType, faultBus }) => sets.find(s => s.kind === kind &&
       (kind !== 'shortcircuit' || (s.fault.type === faultType && s.fault.bus === faultBus))),
     // the fields every bus, or every branch, has in a set; a branch's "to" end is left to the details line

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>netview</title>
-<link rel="stylesheet" href="netview.css?v=a0fe127">
+<link rel="stylesheet" href="netview.css?v=47e853d">
 </head>
 <body>
 <header>
@@ -13,6 +13,11 @@
   <label>Study <select id="kind"></select></label>
   <label id="faultTypeBox">Fault <select id="faultType"></select></label>
   <label id="faultBusBox">at <select id="faultBus"></select></label>
+  <span id="faultStep" hidden>
+    <button id="faultPrev" type="button" title="The previous fault (left arrow)">‹</button>
+    <button id="faultNext" type="button" title="The next fault (right arrow)">›</button>
+    <label>Order <select id="faultOrder"><option value="bus">Bus number</option><option value="severity">Worst first</option></select></label>
+  </span>
   <label>Bus <select id="busShow"></select></label>
   <label>Branch <select id="branchShow"></select></label>
   <label>Units <select id="units"><option value="pu">pu</option><option value="si">SI</option></select></label>
@@ -30,8 +35,11 @@
   </div>
   <aside id="reference" hidden aria-label="Symbols"></aside>
   <aside id="notes" hidden aria-label="Conventions"></aside>
-  <aside id="help" hidden aria-label="How pinning works">
-    <h2>Pinning</h2>
+  <aside id="latest" hidden aria-label="What is new"></aside>
+  <aside id="history" hidden aria-label="Changelog"></aside>
+  <aside id="help" hidden aria-label="Interactivity">
+    <h2>Interactivity</h2>
+    <h3>Pinning</h3>
     <ul>
       <li>Click a bus to pin its value.</li>
       <li>A pinned value stays on screen at any zoom, at full size, and is never left out for lack of room.</li>
@@ -39,15 +47,23 @@
       <li>It shows the quantity the bus colour shows, or the study's first one if the buses have no display.</li>
       <li>Pins are kept in the address, so a refresh or a copied link keeps them. Reset clears them.</li>
     </ul>
+    <h3>Moving between faults</h3>
+    <ul>
+      <li>In a short circuit, the ‹ › buttons beside the fault, or the left and right arrow keys, go to the previous or next bus at the same type of fault, round the end. The keys do nothing while a dropdown has focus.</li>
+      <li>Order lists the buses by number or, as Worst first, by largest fault current, each with its current.</li>
+      <li>Select a bus and press Fault here in the panel to set the fault there. It works from a power flow too.</li>
+      <li>The fault type, bus and order are kept in the address, so a link opens the same fault.</li>
+    </ul>
   </aside>
   <nav id="actions">
     <button id="conventions" type="button" title="What the numbers mean: bases, signs, angle" aria-expanded="false">Conventions</button>
-    <button id="pins" type="button" title="How pinning works" aria-expanded="false">Pins</button>
+    <button id="interactivity" type="button" title="How to pin values and move between faults" aria-expanded="false">Interactivity</button>
     <button id="symbols" type="button" title="Show the symbols" aria-expanded="false">Symbols</button>
+    <button id="changelog" type="button" title="How the site has changed, version by version" aria-expanded="false">Changelog</button>
     <button id="reset" type="button" title="Reset everything: case, study, view and theme">Reset</button>
     <button id="theme" type="button">Theme</button>
   </nav>
 </main>
-<script type="module" src="js/main.js?v=a0fe127"></script>
+<script type="module" src="js/main.js?v=47e853d"></script>
 </body>
 </html>

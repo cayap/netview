@@ -39,7 +39,7 @@
 
 /* ---- font ---- */
 /* Departure Mono 1.500, SIL Open Font License (fonts/DepartureMono-LICENSE.txt) */
-@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=a0fe127') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=47e853d') format('woff2'); font-display: swap; }
 
 /* ---- page ---- */
 html, body { height: 100%; }
@@ -71,18 +71,27 @@ option { color: var(--ink); background: var(--paper); }      /* the opened list 
 
 /* the buttons, written as text like the controls above: underlined, in capitals */
 #actions { position: absolute; right: 2vw; bottom: 12px; display: flex; gap: 24px; }
-#actions button { font: inherit; text-transform: uppercase; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
-#actions button:hover, #actions button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+#actions button, #details button, #faultStep button, #latest button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
+#actions button, #details button, #latest button { text-transform: uppercase; }
+#actions button:hover, #actions button:focus-visible, #details button:hover, #details button:focus-visible,
+#latest button:hover, #latest button:focus-visible,
+#faultStep button:hover, #faultStep button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+#details button { margin-top: 6px; pointer-events: auto; }       /* the panel passes the pointer through to the diagram, but not its button */
+#faultStep button { padding: 0 8px 1px; margin: 0 2px; }
 #actions button[aria-expanded="true"] { border-bottom-style: double; border-bottom-width: 3px; }       /* the symbols are showing */
 
 /* the symbol reference, above the buttons: the symbols as the diagram draws them, in two columns */
-#reference, #help, #notes { position: absolute; right: 2vw; bottom: 44px; z-index: 3; padding: 8px 12px 6px; background: var(--panel); color: var(--ink); }
-#reference h2, #help h2, #notes h2 { margin: 0 0 4px; font: inherit; text-transform: uppercase; border-bottom: 1px dashed currentColor; }
-#help { max-width: 380px; }
+#reference, #help, #notes, #latest, #history { position: absolute; right: 2vw; bottom: 44px; z-index: 3; padding: 8px 12px 6px; background: var(--panel); color: var(--ink); }
+#reference h2, #help h2, #notes h2, #latest h2, #history h2 { margin: 0 0 4px; font: inherit; text-transform: uppercase; border-bottom: 1px dashed currentColor; }
+#help { max-width: 440px; }
 #notes { max-width: 480px; }
-#help ul, #notes ul { margin: 0; padding: 0 0 0 1.4em; list-style: '- '; }
-#help li, #notes li { margin: 3px 0; }
-#notes h3 { margin: 8px 0 2px; font: inherit; text-transform: uppercase; opacity: 0.7; }
+#latest { max-width: 440px; }
+#history { max-width: 480px; max-height: 72vh; overflow-y: auto; }       /* the whole history may be long */
+#latest button { margin-top: 6px; }
+#latest .when { opacity: 0.7; margin-bottom: 2px; }
+#help ul, #notes ul, #latest ul, #history ul { margin: 0; padding: 0 0 0 1.4em; list-style: '- '; }
+#help li, #notes li, #latest li, #history li { margin: 3px 0; }
+#help h3, #notes h3, #history h3 { margin: 8px 0 2px; font: inherit; text-transform: uppercase; opacity: 0.7; }
 #reference .rows { display: grid; grid-template-columns: repeat(2, auto); gap: 0 28px; }
 #reference .rows div { display: flex; align-items: center; gap: 8px; }
 #reference svg { flex: none; overflow: visible; }

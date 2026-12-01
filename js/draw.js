@@ -1,14 +1,32 @@
 // Draws the whole diagram for what is being looked at: the network, its colours, the labels and the fault, bottom to
 // top. Everything is redrawn on any change, which is quick enough for networks of this size. What the text says is
 // labels.js and where it goes is place.js; this file writes it.
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=a0fe127';
-import { labels, faultCurrent } from './labels.js?v=a0fe127';
-import { scaleFor, colourAt } from './colours.js?v=a0fe127';
-import { place, faultSpot } from './place.js?v=a0fe127';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=47e853d';
+import { labels, faultCurrent } from './labels.js?v=47e853d';
+import { scaleFor, colourAt } from './colours.js?v=47e853d';
+import { place, faultSpot } from './place.js?v=47e853d';
 
 const INJECTIONS = { gen, load, shunt, conv };
 // the bus choice that colours by rated voltage in place of a study's values
 export const LEVEL = '@level';
+
+// A branch's line is as wide as the quantity shown on the branches is large, from LEAST to MOST pixels, so that the heavy corridors
+// stand out. The square root keeps the small ones visible. A stacked quantity (the phase currents) is taken at its largest member.
+const WIDTH = { least: 1.5, most: 5 };
+function branchWidth({ model, set, branchField }) {
+  if (!branchField || set.failed) return () => undefined;
+  const { stack } = set.fields[branchField];
+  const size = id => {
+    const x = set.values[id];
+    const v = x?.[branchField] ?? (stack && Math.max(...stack.map(m => Math.abs(x?.[m] ?? 0))));
+    return v === undefined ? undefined : Math.abs(v);
+  };
+  const peak = Math.max(0, ...model.network.branches.map(b => size(b.id) ?? 0));
+  return id => {
+    const s = size(id);
+    return s === undefined || peak === 0 ? undefined : WIDTH.least + (WIDTH.most - WIDTH.least) * Math.sqrt(s / peak);
+  };
+}
 
 // the elements, each a clickable group with its data-id. A bus whose colour changes from what it was in the last drawing starts
 // at that colour and is put in "fades", to be set to its new one, which the stylesheet fades to; the colours now are returned.
@@ -16,6 +34,7 @@ function drawNetwork(group, state, pick, previous, fades) {
   const { model, selected, pinned } = state;
   const { network, drawing } = model;
   const colour = busColour(state);
+  const width = branchWidth(state);
   const element = id => {
     const g = node('g', group, { class: id === selected && !model.isBus(id) || pinned.has(id) ? 'el on' : 'el', tabindex: 0, role: 'button', 'aria-label': model.nameOf(id), 'data-id': id });
     g.addEventListener('click', () => pick(id));
@@ -27,6 +46,8 @@ function drawNetwork(group, state, pick, previous, fades) {
   for (const b of network.branches) {
     const g = element(b.id);
     branch(g, drawing.branches[b.id]);
+    const w = width(b.id);
+    if (w) g.querySelector('.wire').style.strokeWidth = `${w}px`;
     // by voltage level, a line takes its buses' colour; a transformer, which joins two levels, keeps its own
     if (state.busField === LEVEL && b.kind === 'line') g.querySelector('.wire').style.setProperty('--level', model.levelColour(b.from));
   }

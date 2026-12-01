@@ -5,7 +5,7 @@
 //     role is the CSS class; size and spot are keys of place.js; a line's value may carry arrow: { points, symbol, way }, way
 //     being the signed value that gives the direction. tier says how soon it is placed (0 always shown, 1 numbers, 2 bus
 //     values, 3 line values); weight, 0 to 1, orders a tier by how much the study's value stands out.
-import { busNumber } from './data.js?v=a0fe127';
+import { busNumber } from './data.js?v=47e853d';
 
 // a stacked field writes its members one under another, each led by its name (a phase, or V0, V1, V2)
 const stacked = (model, set, id, members, units, plain) => members.map(f => `${plain ? '' : `${f.split('.').pop()} `}${model.label(set, id, f, units)}`);
@@ -50,6 +50,13 @@ export function labels({ model, set, busField, branchField, units, pinned, pinFi
     text('number', 'number', 'dcNumber', `DC${b.id.slice(5)}`, { bar }, held || b.id === selected ? 0 : 1);
     const value = (held || busField && busField !== 'angle') && set.fields.Vdc ? model.label(set, b.id, 'Vdc', units) : undefined;
     if (value !== undefined) text('value', 'value', 'busValue', value, { bar }, held || b.id === selected ? 0 : 2, 0, held);
+  }
+
+  // the net injection of a bus is what its generators supply less its load, so the numbers at them say where it comes from
+  if (busField === 'inj' && set.fields.P) {
+    const parts = network.injections.filter(i => (i.kind === 'gen' || i.kind === 'load') && set.values[i.id]?.P !== undefined);
+    const weight = standing(set, parts.map(i => i.id), 'P', false);
+    for (const i of parts) text('value', 'value', 'injectionValue', model.label(set, i.id, 'P', units), { injection: drawing.injections[i.id], kind: i.kind }, i.id === selected ? 0 : 3, weight(i.id));
   }
 
   if (!branchField) return items;

@@ -36,6 +36,7 @@ export function conventions(network, set, powerFlow) {
         'Currents are rms, in kA, for each phase (a, b, c). Largest phase is the largest of the three.',
         'Into the from end and into the to end are the currents at a branch\'s two ends.',
         'Infeed is the current each branch feeds into the faulted bus.',
+        'A line is as wide as the branch current shown is large.',
         `${way} The arrow shows the way the fault current flows; the number is its size.`,
       ] },
     ];
@@ -54,6 +55,11 @@ export function conventions(network, set, powerFlow) {
       base.MVA ? `Power is three-phase, in MW and MVAr; pu is on ${base.MVA} MVA.` : 'Power is three-phase, in MW and MVAr.',
       'Voltages and currents are rms.',
       base.MVA ? `Current is in kA; its pu base is ${base.MVA} MVA ÷ (√3 × the kV of the bus at the line's first end).` : 'Current is in kA.',
+    ] },
+    { title: 'Worked out', lines: [
+      'P loss is the power lost in a branch: the P into it at its first end plus the P into it at its second.',
+      "Net injection is what a bus sends into its branches: its generation less its load. The data gives no load values, so each load is worked out as the bus's generation (and converters) less its net injection; together they equal the total load in the summary.",
+      'A line is as wide as the branch quantity shown is large.',
     ] },
     { title: 'Direction and angle', lines: [
       `${way} The arrow shows the way; the number is its size.`,

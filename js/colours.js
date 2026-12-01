@@ -22,7 +22,7 @@ export function scaleFor(model, set, field) {
   }
   const [low, high] = model.range(set, field);
   const fixed = set.fields[field].range || (set.fields[field].unit === 'pu' && set.kind === 'shortcircuit');
-  const note = fixed ? 'Fixed scale; beyond it, the end colour' : "This study's lowest to highest";
+  const note = set.fields[field].note ?? (fixed ? 'Fixed scale; beyond it, the end colour' : "This study's lowest to highest");
   return { stops: RAMP.map((colour, k) => [low + (high - low) * k / 4, colour]), low, high, note };
 }
 

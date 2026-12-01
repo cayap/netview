@@ -66,6 +66,14 @@ const SPOTS = {
   dcNumber: ({ bar }) => ({ x: Math.max(bar[0], bar[2]) + 18, y: bar[1] - 3, anchor: 'middle', baseline: 'auto' }),
   busValue: ({ bar }, gap) => busSpot(bar, gap),
   lineValue: ({ points, clear }, gap) => lineSpot(points, gap + clear),
+  // a load's beyond the tip of its arrow; a generator's under its circle
+  injectionValue: ({ injection, kind }, gap, size) => {
+    if (kind === 'gen') return { x: injection.at[0], y: injection.at[1] + injection.r + gap + 0.8 * size, anchor: 'middle', baseline: 'auto' };
+    const [x1, y1] = injection.from, [x2, y2] = injection.tip, length = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const ux = (x2 - x1) / length, uy = (y2 - y1) / length;
+    if (Math.abs(ux) > Math.abs(uy)) return { x: x2 + Math.sign(ux) * gap, y: y2, anchor: ux > 0 ? 'start' : 'end', baseline: 'central' };
+    return { x: x2, y: uy > 0 ? y2 + gap + 0.8 * size : y2 - gap, anchor: 'middle', baseline: 'auto' };
+  },
   faultCurrent: ({ onBar }) => { const [x, y] = middle(onBar); return { x: x + 16, y: y - 18, anchor: 'start' }; },
 };
 
@@ -89,7 +97,7 @@ export function place(items, { scale: viewed, opening }) {
   const spots = items.map(item => {
     // a pinned value shows at any zoom, at full size on screen however far out the view is
     const size = item.held ? SIZE.value * Math.max(grown * scale, viewed) : SIZE[item.size] * grown * scale;
-    const spot = SPOTS[item.spot](item, gap);
+    const spot = SPOTS[item.spot](item, gap, size);
     return { size, ...spot, room: room(spot, size, item.lines, pad) };
   });
   const order = items.map((_, k) => k).sort((a, b) => items[a].tier - items[b].tier || (items[b].weight ?? 0) - (items[a].weight ?? 0) || a - b);

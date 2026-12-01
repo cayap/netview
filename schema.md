@@ -43,7 +43,8 @@ Page units, y downwards.
 
 `data.json` is `{ "sets": [...] }`: the power flow set in full, and each fault listed by its `name`, `kind`, `fault` and
 `file` only. That file holds the whole set and is fetched when the fault is looked at. A fault the solver could not do
-also has `"failed": true` in the list, and the viewer does not offer it.
+also has `"failed": true` in the list, and the viewer does not offer it. Each solved fault has `"current"`, its largest phase
+current into the fault in kA, which the viewer orders the faults by ("worst first") without loading their files.
 
 ```json
 { "name": "Power flow", "kind": "powerflow",
