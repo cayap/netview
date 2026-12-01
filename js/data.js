@@ -18,6 +18,15 @@ function expand(set) {
       set.values[element] = Object.fromEntries(Object.entries(fields).map(([name, list]) => [name, [list].flat()[k]]));
     });
   }
+  // a power flow also offers voltage and angle together, coloured by the voltage; "plain" lines need no names, as their
+  // units tell them apart, and its members stay choices of their own
+  if (set.kind === 'powerflow' && set.fields.V && set.fields.angle) {
+    const { label, unit, digits } = set.fields.V;
+    set.fields['V+angle'] = { label, unit, digits, choice: 'Voltage and angle', stack: ['V', 'angle'], plain: true };
+    for (const values of Object.values(set.values)) {
+      if ('angle' in values) values['V+angle'] = values.V;
+    }
+  }
 }
 
 export async function loadCase(id) {
@@ -61,14 +70,21 @@ export async function loadCase(id) {
   // a label is that one value with its unit, or undefined where the set has none
   const label = (set, element, name, units) => texts(set, element, shownField(set, name, units))[0];
   // fields offered only through another: its other form ("also"), or one line of its stack
-  const seconds = set => new Set(Object.values(set.fields).flatMap(f => [f.also, ...(f.stack ?? [])]));
+  const seconds = set => new Set(Object.values(set.fields).flatMap(f => [f.also, ...(f.plain ? [] : f.stack ?? [])]));
 
   // a fault's values are in its own file, fetched the first time it is looked at
   const fetchSet = async set => {
     if (set.file && !set.values) expand(Object.assign(set, await load(`data/${id}/${set.file}`)));
   };
 
+  // the rated voltages, highest first, each with its colour
+  const PALETTE = ['#b3001b', '#1d2a8a', '#00786b', '#a35c00', '#7a1fa2', '#4a4a4a'];
+  const levels = new Map([...new Set(network.buses.map(b => b.kV))].sort((a, b) => b - a)
+    .map((kV, k) => [kV, PALETTE[k % PALETTE.length]]));
+  const levelColour = element => levels.get(buses.get(element)?.kV);
+
   return {
+    levels, levelColour,
     network, drawing, nameOf, fetchSet, texts, label, shownField, seconds,
     // the lowest and highest bus value of a field
     range(set, field) {

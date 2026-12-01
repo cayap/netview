@@ -53,6 +53,9 @@ text.fault { fill: #d6006f; }
 .gap { fill: none; stroke: #c3c6cc; stroke-width: 2.2; pointer-events: none; }
 .wire.lead { stroke-dasharray: 7 5; }
 #nosolution { z-index: 1; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 48px; color: #d6006f; pointer-events: none; }
+/* the values of the element under the pointer, beside it */
+#tip { position: fixed; z-index: 2; pointer-events: none; padding: 4px 10px; background: #d6d8de; color: #7a1fa2; }
+#tip h2 { margin: 0 0 2px; font: inherit; text-transform: uppercase; border-bottom: 1px dashed currentColor; }
 .flow { fill: none; stroke: #1d2a8a; stroke-width: 1.5; }
 .symbol { fill: #c3c6cc; stroke: #1d2a8a; stroke-width: 1.5; }
 .el { cursor: pointer; }

@@ -45,10 +45,12 @@ export function conv(g, { path, box: [x, y] }) {
   node('path', g, { class: 'wire', d: `M${x + 0.5},${y + 3} h5.5 M${x + 0.5},${y + 5.5} h5.5` });
 }
 
-// a synchronous machine: lead, circle, "~" and, where there is room, its letters ("G" or "SC") over it
+// a synchronous machine: lead, circle (double for a condenser), "~" and, where there is room, its letters ("G" or "SC") over it
 export function gen(g, { lead, at: [x, y], r, letters }) {
   node('path', g, { class: 'wire', d: `M${lead.join(' L')}` });
   node('circle', g, { class: 'symbol', cx: x, cy: y, r });
+  // a synchronous condenser has a second circle inside the first
+  if (letters === 'SC') node('circle', g, { class: 'symbol', cx: x, cy: y, r: r - 2.5 });
   const small = r < 11;       // a crowded drawing's circles are too small to letter
   if (!small) node('text', g, { x, y: y + 1, style: `font: bold ${r * 0.75}px Arial, sans-serif` }, letters);
   node('path', g, { class: 'wire', d: `M${x - r / 2},${small ? y : y + r / 2} q${r / 4},${-r / 3} ${r / 2},0 t${r / 2},0` });

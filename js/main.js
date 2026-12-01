@@ -1,7 +1,7 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file holds what is being looked at and everything around the diagram: controls, legend, details, zoom and pan.
 import { loadCases, loadCase, busNumber } from './data.js';
-import { draw, drawText } from './draw.js';
+import { draw, drawText, LARGE, LEVEL } from './draw.js';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
@@ -52,17 +52,43 @@ function details() {
   const host = $('details');
   host.replaceChildren();
   heading(host, model.nameOf(selected));
+  table(host, valueRows(set, selected));
+}
+
+// an element's quantities as rows of name, value and unit, each followed by its other unit
+function valueRows(set, element) {
+  const { model } = state;
   const rows = [];
   for (const [field, f] of Object.entries(set.fields)) {
     // stacks and picks of other fields are left out: their members are listed
     if (f.stack || f.choice || Object.values(set.fields).some(g => g.also === field)) continue;
     [field, f.also].filter(Boolean).forEach((name, k) => {
-      const value = set.values[selected]?.[name];
+      const value = set.values[element]?.[name];
       if (value !== undefined) rows.push([k ? '' : f.label, value.toFixed(set.fields[name].digits), set.fields[name].unit]);
     });
   }
-  table(host, rows);
+  return rows;
 }
+
+// ---- the values of the element under the pointer ----
+function hover(e) {
+  const tip = $('tip');
+  const id = e.buttons ? undefined : e.target.closest?.('[data-id]')?.dataset.id;     // not while dragging
+  tip.hidden = !id;
+  if (!id) return;
+  if (tip.dataset.of !== `${id} ${state.set.name}`) {
+    tip.dataset.of = `${id} ${state.set.name}`;
+    tip.replaceChildren();
+    heading(tip, state.model.nameOf(id));
+    table(tip, valueRows(state.set, id));
+  }
+  // beside the pointer, turned back from the window's right and bottom edges
+  const { offsetWidth: w, offsetHeight: h } = tip;
+  tip.style.left = `${e.clientX + 14 + w > innerWidth ? e.clientX - 14 - w : e.clientX + 14}px`;
+  tip.style.top = `${e.clientY + 14 + h > innerHeight ? e.clientY - 14 - h : e.clientY + 14}px`;
+}
+svg.addEventListener('pointermove', hover);
+svg.addEventListener('pointerleave', () => { $('tip').hidden = true; });
 
 // what the colours, labels, arrows and fault mark show
 function legend() {
@@ -71,7 +97,14 @@ function legend() {
   host.replaceChildren();
   const names = members => members.map(f => f.split('.').pop()).join(', ');
   const rows = [];
-  if (busField) {
+  if (busField === LEVEL) {
+    table(host, [...state.model.levels].map(([kV, colour]) => ['Level', `${kV} kV`, colour]));
+    // the third cell is the swatch
+    for (const cell of host.querySelectorAll('td.unit')) {
+      cell.style.background = cell.textContent;
+      cell.textContent = '';
+    }
+  } else if (busField) {
     const [low, high] = state.model.range(set, busField);
     const { label, unit, digits } = set.fields[busField];
     table(host, [['Bus', label, unit]]);
@@ -85,6 +118,8 @@ function legend() {
     rows.push(['Branch', stack ? `Current, ${names(stack)}` : label]);
     if (arrow) rows.push(['Arrows', `Flow of ${arrowLabel ?? set.fields[arrow === true ? branchField : arrow].label}`]);
   }
+  if (state.model.network.buses.length > LARGE && (busField || branchField)) rows.push(['Values', 'Zoom in, or point at an element']);
+  if (state.model.network.injections.some(i => i.letters === 'SC')) rows.push(['Double circle', 'Synchronous condenser']);
   if (set.fault) rows.push(['Pulse', set.failed ? 'The fault' : 'The fault; If in magenta']);
   table(host, rows);
 }
@@ -104,7 +139,8 @@ const DEFAULT_BRANCH = { powerflow: 'P', shortcircuit: 'I.max' };
 let shown = null;           // the study the two boxes were filled for
 
 function showOptions(select, set, fields, wanted) {
-  select.replaceChildren(new Option('No display', ''), ...fields.map(f => new Option(set.fields[f].choice ?? set.fields[f].label, f)));
+  const extra = select.id === 'busShow' ? [new Option('Voltage level', LEVEL)] : [];
+  select.replaceChildren(new Option('No display', ''), ...fields.map(f => new Option(set.fields[f].choice ?? set.fields[f].label, f)), ...extra);
   select.value = wanted;
 }
 
@@ -196,6 +232,7 @@ svg.addEventListener('pointermove', e => {
   const p = at(e);
   view = [view[0] - (p.x - from.p.x), view[1] - (p.y - from.p.y), view[2], view[3]];
   apply();
+  if (state.model.network.buses.length > LARGE) relabel();
 });
 svg.addEventListener('click', e => { if (moved) e.stopPropagation(); }, true);     // a drag is not a click
 svg.addEventListener('dblclick', home);

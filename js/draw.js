@@ -4,6 +4,8 @@ import { busNumber } from './data.js';
 import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js';
 
 const INJECTIONS = { gen, load, shunt, conv };
+// the bus choice that colours by rated voltage in place of a study's values
+export const LEVEL = '@level';
 const SIZE = { number: 12, value: 10 };         // screen pixels in the opening view
 // zooming in grows the text as zoom to the power "rate" (1 would keep pace with the diagram), up to "most" times SIZE
 const GROWTH = { rate: 0.75, most: 2.2 };
@@ -16,14 +18,18 @@ function drawNetwork(group, state, pick) {
   const colour = busColour(state);
   const element = id => {
     const g = node('g', group, { class: id === selected ? 'el on' : 'el', tabindex: 0, role: 'button', 'aria-label': model.nameOf(id), 'data-id': id });
-    node('title', g, {}, model.nameOf(id));
     g.addEventListener('click', () => pick(id));
     g.addEventListener('keydown', e => { if (e.key === 'Enter') pick(id); });
     return g;
   };
   // bars last, so they lie over the ends of everything that joins them
   for (const b of network.dcBranches ?? []) dcBranch(element(b.id), drawing.dcBranches[b.id]);
-  for (const b of network.branches) branch(element(b.id), drawing.branches[b.id]);
+  for (const b of network.branches) {
+    const g = element(b.id);
+    branch(g, drawing.branches[b.id]);
+    // by voltage level, a line takes its buses' colour; a transformer, which joins two levels, keeps its own
+    if (state.busField === LEVEL && b.kind === 'line') g.querySelector('.wire').style.stroke = model.levelColour(b.from);
+  }
   for (const i of network.injections) INJECTIONS[i.kind](element(i.id), { ...i, ...drawing.injections[i.id] });
   for (const b of network.buses) {
     const g = element(b.id);
@@ -40,6 +46,7 @@ const ramp = t => `hsl(${185 + 135 * t} ${95 - 5 * t}% ${t < 0.5 ? 55 - 30 * t :
 // the colour of each bus for the chosen quantity, or undefined to leave it
 function busColour({ model, set, busField }) {
   if (!busField) return () => undefined;
+  if (busField === LEVEL) return model.levelColour;
   const [low, high] = model.range(set, busField);
   return id => {
     const v = set.values[id]?.[busField];
@@ -77,7 +84,7 @@ function drawArrow(group, { points, symbol }, value) {
 }
 
 // a stacked field writes its members one under another, each led by its name (a phase, or V0, V1, V2)
-const stacked = (model, set, id, members, units) => members.map(f => `${f.split('.').pop()} ${model.label(set, id, f, units)}`);
+const stacked = (model, set, id, members, units, plain) => members.map(f => `${plain ? '' : `${f.split('.').pop()} `}${model.label(set, id, f, units)}`);
 
 // Text sizes are in screen pixels, except that a view further out than FAR (drawing units per pixel) shrinks them with
 // the drawing: only a crowded network opens that far out, and its labels are read by zooming in.
@@ -87,8 +94,22 @@ function textScale(viewed, opening) {
   return { scale, grown: Math.min(GROWTH.most, Math.max(1, (Math.min(opening, FAR) / scale) ** GROWTH.rate)) };
 }
 
+// A network with more than LARGE buses shows no values until zoomed in by DETAIL from the opening view, and then labels
+// only what is on screen; so its overview is colour alone.
+export const LARGE = 50;
+const DETAIL = 2.5;
+
+// says whether a point is on screen, with a margin so that a label does not vanish at the edge
+function onScreen(svg) {
+  const { x, y, width, height } = svg.viewBox.baseVal;
+  const mx = 0.05 * width, my = 0.05 * height;
+  return ([px, py]) => px > x - mx && px < x + width + mx && py > y - my && py < y + height + my;
+}
+const middle = ([x1, y1, x2, y2]) => [(x1 + x2) / 2, (y1 + y2) / 2];
+const along = points => { const [[x1, y1], [x2, y2]] = longest(points); return [(x1 + x2) / 2, (y1 + y2) / 2]; };
+
 // bus numbers and values; each has one spot and may overlap its neighbours when zoomed out
-function drawLabels(group, { model, set, busField, branchField, units, scale: viewed, opening }) {
+function drawLabels(group, { model, set, busField, branchField, units, scale: viewed, opening }, seen) {
   const { network, drawing } = model;
   const { scale, grown } = textScale(viewed, opening);
   // several lines are stacked about the spot: centred on it, or ending on it where the text sits above something
@@ -103,17 +124,19 @@ function drawLabels(group, { model, set, busField, branchField, units, scale: vi
 
   for (const b of network.buses) {
     const { bar, label } = drawing.buses[b.id];
+    if (!seen(middle(bar))) continue;
     const [x, y] = label.length ? label : [(bar[0] + bar[2]) / 2, bar[1] - 6];
     write(busNumber(b.id), 'number', { x, y, anchor: 'middle', baseline: 'auto' });
     if (!busField) continue;
-    const { stack } = set.fields[busField];
-    const lines = stack ? stacked(model, set, b.id, stack, units) : model.label(set, b.id, busField, units);
+    const { stack, plain } = set.fields[busField];
+    const lines = stack ? stacked(model, set, b.id, stack, units, plain) : model.label(set, b.id, busField, units);
     write(lines, 'value', busSpot(bar, gap));
   }
 
   // DC buses show their voltage whenever the AC buses show a voltage
   for (const b of network.dcBuses ?? []) {
     const { bar } = drawing.dcBuses[b.id];
+    if (!seen(middle(bar))) continue;
     write(`DC${b.id.slice(5)}`, 'number', { x: Math.max(bar[0], bar[2]) + 18, y: bar[1] - 3, anchor: 'middle', baseline: 'auto' });
     const value = busField && busField !== 'angle' ? model.label(set, b.id, 'Vdc', units) : undefined;
     if (value !== undefined) write(value, 'value', busSpot(bar, gap));
@@ -122,7 +145,7 @@ function drawLabels(group, { model, set, busField, branchField, units, scale: vi
   if (!branchField) return;
   for (const b of network.dcBranches ?? []) {
     // a cable has no phases and no reactive power: it shows what it has of the chosen quantity
-    if (set.fields[branchField].stack || set.values[b.id]?.[branchField] === undefined) continue;
+    if (set.fields[branchField].stack || set.values[b.id]?.[branchField] === undefined || !seen(along(drawing.dcBranches[b.id].points))) continue;
     let text = model.label(set, b.id, branchField, units);
     const { arrow } = set.fields[branchField];
     const { points } = drawing.dcBranches[b.id];
@@ -134,6 +157,7 @@ function drawLabels(group, { model, set, busField, branchField, units, scale: vi
   }
   for (const b of network.branches) {
     const { points, symbol } = drawing.branches[b.id];
+    if (!seen(along(points))) continue;
     const { stack: members } = set.fields[branchField];
     let text = members ? stacked(model, set, b.id, members, units) : model.label(set, b.id, branchField, units);
     // a field with a direction is shown as a size, with an arrow for the way; nothing flowing has no arrow
@@ -171,9 +195,13 @@ export function drawText(svg, state) {
   const group = svg.querySelector('.layer-labels');
   if (!group) return;
   group.replaceChildren();
-  // a case with no solution shows its bus numbers only
+  // a case with no solution shows its bus numbers only, as does the overview of a large network
   const { failed, fault: where } = state.set;
-  drawLabels(group, failed ? { ...state, busField: '', branchField: '' } : state);
+  const large = state.model.network.buses.length > LARGE;
+  const bare = failed || (large && state.opening / state.scale < DETAIL);
+  // voltage levels are told by colour alone
+  const shown = state.busField === LEVEL ? { ...state, busField: '' } : state;
+  drawLabels(group, bare ? { ...state, busField: '', branchField: '' } : shown, large ? onScreen(svg) : () => true);
   if (where && !failed) drawFaultCurrent(group, state, where.bus);
 }
 
