@@ -1,7 +1,12 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file holds what is being looked at and everything around the diagram: controls, legend, details, zoom and pan.
 import { loadCases, loadCase, busNumber } from './data.js';
-import { draw, drawText, LARGE, LEVEL } from './draw.js';
+import { draw, drawText, LEVEL } from './draw.js';
+import { encode, decode } from './persist.js';
+import { scaleFor, gradient, along } from './colours.js';
+import { buildReference } from './reference.js';
+import { valueTables } from './values.js';
+import { conventions } from './conventions.js';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
@@ -10,9 +15,11 @@ const state = { model: null, set: null, busField: '', branchField: '', units: 'p
 function update(patch) {
   Object.assign(state, patch);
   if (!state.model) return;
+  if (patch.set) buildNotes();       // a new study has its own conventions
   draw(svg, state, pick);
   legend();
   details();
+  save();
 }
 
 // ---- legend and details ----
@@ -36,8 +43,20 @@ function table(parent, rows) {
     const tr = body.insertRow();
     cells.forEach((text, k) => make('td', tr, k === 0 ? 'name' : k === cells.length - 1 ? 'unit' : 'number', text));
   }
+  return body;
 }
 const heading = (parent, text) => make('h2', parent, '', text);
+
+// the tables of values.js: rows of [text, class] cells, under a heading row of letters where there is one
+function tablesOf(parent, tables) {
+  for (const { header, rows } of tables) {
+    const body = make('table', parent);
+    for (const cells of header ? [header, ...rows] : rows) {
+      const tr = body.insertRow();
+      for (const [text, className] of cells) make('td', tr, className, text);
+    }
+  }
+}
 
 // the study's title, its sections of rows and the notes under them
 function summary(set) {
@@ -51,29 +70,18 @@ function summary(set) {
   for (const note of set.summary?.notes ?? []) make('div', host, 'note', note);
 }
 
-// the selected element: each quantity with its value and unit, and under it the other unit's
+// the selected element: its quantities, as values.js sets them out
+const HINT = $('details').textContent;      // what the panel says while nothing is selected
 function details() {
   const { model, set, selected } = state;
-  if (!selected) return;
   const host = $('details');
+  if (!selected) {
+    host.textContent = HINT;
+    return;
+  }
   host.replaceChildren();
   heading(host, model.nameOf(selected));
-  table(host, valueRows(set, selected));
-}
-
-// an element's quantities as rows of name, value and unit, each followed by its other unit
-function valueRows(set, element) {
-  const { model } = state;
-  const rows = [];
-  for (const [field, f] of Object.entries(set.fields)) {
-    // stacks and picks of other fields are left out: their members are listed
-    if (f.stack || f.choice || Object.values(set.fields).some(g => g.also === field)) continue;
-    [field, f.also].filter(Boolean).forEach((name, k) => {
-      const value = set.values[element]?.[name];
-      if (value !== undefined) rows.push([k ? '' : f.label, value.toFixed(set.fields[name].digits), set.fields[name].unit]);
-    });
-  }
-  return rows;
+  tablesOf(host, valueTables(set, selected));
 }
 
 // ---- the values of the element under the pointer ----
@@ -86,7 +94,7 @@ function hover(e) {
     tip.dataset.of = `${id} ${state.set.name}`;
     tip.replaceChildren();
     heading(tip, state.model.nameOf(id));
-    table(tip, valueRows(state.set, id));
+    tablesOf(tip, valueTables(state.set, id));
   }
   // beside the pointer, turned back from the window's right and bottom edges
   const { offsetWidth: w, offsetHeight: h } = tip;
@@ -96,9 +104,9 @@ function hover(e) {
 svg.addEventListener('pointermove', hover);
 svg.addEventListener('pointerleave', () => { $('tip').hidden = true; });
 
-// what the colours, labels, arrows and fault mark show
+// What the colours, numbers, arrows and fault mark on the diagram mean, and nothing about how to use the page.
 function legend() {
-  const { set, busField, branchField } = state;
+  const { model, set, busField, branchField, units } = state;
   const host = $('legend');
   host.replaceChildren();
   const names = members => members.map(f => f.split('.').pop()).join(', ');
@@ -111,24 +119,33 @@ function legend() {
       cell.textContent = '';
     }
   } else if (busField) {
-    const [low, high] = state.model.range(set, busField);
+    const scale = scaleFor(state.model, set, busField);
     const { label, unit, digits } = set.fields[busField];
-    table(host, [['Bus', label, unit]]);
-    const scale = make('div', host, 'scale');
-    make('span', scale, '', low.toFixed(digits));
-    make('span', scale, 'ramp');
-    make('span', scale, '', high.toFixed(digits));
+    table(host, [['Bus colour', label, unit]]);
+    const bar = make('div', host, scale.ticks ? 'scale ticked' : 'scale');
+    make('span', bar, '', scale.low.toFixed(digits));
+    const ramp = make('span', bar, 'ramp');
+    ramp.style.background = gradient(scale);
+    // the values that matter, marked under the bar
+    for (const value of scale.ticks ?? []) {
+      const tick = make('span', ramp, 'tick', value.toFixed(1));
+      tick.style.left = `${along(scale, value)}%`;
+    }
+    make('span', bar, '', scale.high.toFixed(digits));
+    make('div', host, 'note', scale.note);
+    // the numbers beside the buses are in the unit asked for, which may not be the scale's
+    const shown = set.fields[model.shownField(set, busField, units)].unit;
+    if (shown !== unit) make('div', host, 'note', `The numbers beside the buses are in ${shown}`);
   }
   if (branchField) {
     const { label, arrow, arrowLabel, stack } = set.fields[branchField];
-    rows.push(['Branch', stack ? `Current, ${names(stack)}` : label]);
-    if (arrow) rows.push(['Arrows', `Flow of ${arrowLabel ?? set.fields[arrow === true ? branchField : arrow].label}`]);
+    rows.push(['Branch', stack ? `Current, ${names(stack)}` : label, set.fields[model.shownField(set, branchField, units)].unit]);
+    if (arrow) rows.push(['Arrows', `Direction of ${arrowLabel ?? set.fields[arrow === true ? branchField : arrow].label}`]);
   }
-  if (state.model.network.buses.length > LARGE && (busField || branchField)) rows.push(['Values', 'Zoom in, or point at an element']);
-  rows.push(['Click a bus', 'Pin or unpin its value']);
-  if (state.model.network.injections.some(i => i.letters === 'SC')) rows.push(['Double circle', 'Synchronous condenser']);
-  if (set.fault) rows.push(['Pulse', set.failed ? 'The fault' : 'The fault; If in magenta']);
-  table(host, rows);
+  if (set.fault) rows.push(['Fault', 'Faulted bus and its current']);
+  const body = table(host, rows);
+  // the fault's current is written in the colour of its row
+  if (set.fault) body.rows[rows.length - 1].classList.add('fault-row');
 }
 
 // ---- controls ----
@@ -140,9 +157,11 @@ function options(select, list) {
   if (list.some(([value]) => value === before)) select.value = before;
 }
 
-// "No display" or one of the study's fields on the buses or branches. A new study starts with its defaults: buses show
-// their first field (voltage), branches P or the largest phase current.
+// "No display" or one of the study's fields on the buses or branches. A new study starts with its defaults: a power flow shows
+// voltage and angle on the buses and P on the branches; a fault the lowest phase voltage (its first field) and the largest phase
+// current.
 const DEFAULT_BRANCH = { powerflow: 'P', shortcircuit: 'I.max' };
+const DEFAULT_BUS = { powerflow: 'V+angle' };       // a study not listed starts on its first field
 let shown = null;           // the study the two boxes were filled for
 
 function showOptions(select, set, fields, wanted) {
@@ -165,7 +184,8 @@ function readStudy(model) {
     return { set, busField: '', branchField: '' };
   }
   const same = kind === shown;          // another fault of the same study keeps what is shown
-  showOptions($('busShow'), set, model.busFields(set), same ? $('busShow').value : model.busFields(set)[0]);
+  const buses = model.busFields(set), first = buses.includes(DEFAULT_BUS[kind]) ? DEFAULT_BUS[kind] : buses[0];
+  showOptions($('busShow'), set, buses, same ? $('busShow').value : first);
   showOptions($('branchShow'), set, model.branchFields(set), same ? $('branchShow').value : DEFAULT_BRANCH[kind] ?? '');
   shown = kind;
   // only a study that gives its values in both pu and SI has a choice of units
@@ -180,7 +200,14 @@ async function chooseStudy() {
   await model.fetchSet(model.setFor({ kind: $('kind').value, faultType: $('faultType').value, faultBus: $('faultBus').value }));
   update(readStudy(model));
 }
-for (const id of ['kind', 'faultType', 'faultBus']) $(id).addEventListener('change', () => chooseStudy().catch(fail));
+// the buses offered are those with a solution for the type of fault
+const faultBuses = model => options($('faultBus'), model.faultBuses($('faultType').value).map(b => [b, `bus ${busNumber(b)}`]));
+for (const id of ['kind', 'faultType', 'faultBus']) {
+  $(id).addEventListener('change', () => {
+    if (id === 'faultType') faultBuses(state.model);
+    chooseStudy().catch(fail);
+  });
+}
 $('busShow').addEventListener('change', () => update({ busField: $('busShow').value }));
 $('branchShow').addEventListener('change', () => update({ branchField: $('branchShow').value }));
 $('units').addEventListener('change', () => update({ units: $('units').value }));
@@ -204,11 +231,12 @@ const apply = () => {
     state.scale = scale;
     relabel();
   }
+  save();
 };
 const at = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
 
 // the whole diagram, centred in the room to the right of the summary and legend, at its natural size if that is larger
-function home() {
+function home(glide = false) {
   const box = svg.querySelector('.layer-network').getBBox(), margin = 30;
   const covered = Math.max($('info').getBoundingClientRect().right, $('legend').getBoundingClientRect().right)
     - svg.getBoundingClientRect().left;
@@ -216,11 +244,30 @@ function home() {
   const width = box.width + 2 * margin, height = box.height + 2 * margin;
   const scale = Math.max(width / free, height / svg.clientHeight, 1);       // drawing units per screen pixel
   const w = svg.clientWidth * scale, h = svg.clientHeight * scale;
-  view = [box.x - margin - covered * scale - (free * scale - width) / 2, box.y - margin - (h - height) / 2, w, h];
+  const target = [box.x - margin - covered * scale - (free * scale - width) / 2, box.y - margin - (h - height) / 2, w, h];
+  state.opening = +scale.toFixed(3);       // what zooming is measured from
+  if (glide && !calm()) return glideTo(target);
+  glides++;
+  view = target;
   svg.setAttribute('viewBox', view.join(' '));
-  state.opening = +(1 / svg.getScreenCTM().a).toFixed(3);       // what zooming is measured from
   relabel();
   apply();
+}
+
+// Moves the view to "target" over a quarter of a second, easing out; any wheel turn, drag or other move of the view ends it.
+// Not at all for readers who ask for less motion.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let glides = 0;
+function glideTo(target) {
+  const start = view, began = performance.now(), mine = ++glides;
+  const step = now => {
+    if (mine !== glides) return;
+    const t = Math.min(1, (now - began) / 250), eased = 1 - (1 - t) ** 3;
+    view = t < 1 ? start.map((v, k) => v + (target[k] - v) * eased) : target;
+    apply();
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 svg.addEventListener('wheel', e => {
@@ -228,10 +275,11 @@ svg.addEventListener('wheel', e => {
   // in proportion to the scroll, about 13 % for one notch of a mouse wheel; a touchpad's small steps zoom gently
   const pixels = e.deltaMode === 1 ? 33 * e.deltaY : e.deltaY;      // some browsers count lines
   const p = at(e), s = Math.exp(0.0012 * Math.max(-100, Math.min(100, pixels)));
+  glides++;
   view = [p.x - (p.x - view[0]) * s, p.y - (p.y - view[1]) * s, view[2] * s, view[3] * s];
   apply();
 }, { passive: false });
-svg.addEventListener('pointerdown', e => { from = { p: at(e), x: e.clientX, y: e.clientY }; moved = false; });
+svg.addEventListener('pointerdown', e => { glides++; from = { p: at(e), x: e.clientX, y: e.clientY }; moved = false; });
 window.addEventListener('pointerup', () => { from = null; });
 svg.addEventListener('pointermove', e => {
   if (!from || (!moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 4)) return;
@@ -239,28 +287,137 @@ svg.addEventListener('pointermove', e => {
   const p = at(e);
   view = [view[0] - (p.x - from.p.x), view[1] - (p.y - from.p.y), view[2], view[3]];
   apply();
-  if (state.model.network.buses.length > LARGE) relabel();
 });
 svg.addEventListener('click', e => { if (moved) e.stopPropagation(); }, true);     // a drag is not a click
-svg.addEventListener('dblclick', home);
+svg.addEventListener('dblclick', () => home(true));
+
+// a saved zoom: how far in from the opening view, about a centre; so it suits a window of another size
+function zoomTo([z, x, y]) {
+  const scale = state.opening / z, w = svg.clientWidth * scale, h = svg.clientHeight * scale;
+  glides++;
+  view = [x - w / 2, y - h / 2, w, h];
+  apply();
+}
+
+// ---- theme: only the colours in netview.css change, so nothing is redrawn, and they fade; the choice is remembered ----
+// the themes the button goes round, in order. netview.css still holds "gruvbox" and "rosepine"; to bring them back, add
+// gruvbox: 'Gruvbox light' and rosepine: 'Rosé Pine' here. A saved choice not listed falls back to light.
+const THEMES = { light: 'light', green: 'retro green' };
+const following = theme => Object.keys(THEMES)[(Object.keys(THEMES).indexOf(theme) + 1) % Object.keys(THEMES).length];
+let fading;
+function paint(theme, fade = false) {
+  if (fade && !calm()) {
+    // the stylesheet fades colours only while this is on, so that hovering and drawing stay instant
+    document.documentElement.classList.add('fading');
+    clearTimeout(fading);
+    fading = setTimeout(() => document.documentElement.classList.remove('fading'), 300);
+  }
+  document.documentElement.dataset.theme = theme;
+  $('theme').title = `Switch to the ${THEMES[following(theme)]} theme`;
+  localStorage.setItem('netview.theme', theme);
+}
+$('theme').addEventListener('click', () => paint(following(document.documentElement.dataset.theme), true));
+const kept = localStorage.getItem('netview.theme');
+paint(Object.hasOwn(THEMES, kept) ? kept : 'light');
+
+// ---- the address keeps what is being looked at, so a refresh comes back to it ----
+// written a moment after the last change: a drag or a wheel turn changes it many times, and opening a case passes through
+// half-set states
+let saving;
+function save() {
+  clearTimeout(saving);
+  saving = setTimeout(() => {
+    if (!state.model || !view) return;
+    const [x, y, w, h] = view;
+    const here = encode({
+      case: $('case').value, study: $('kind').value, fault: $('faultType').value, at: $('faultBus').value,
+      bus: state.busField, branch: state.branchField, units: state.units, pin: [...state.pinned], sel: state.selected ?? undefined,
+      zoom: [state.opening / state.scale, x + w / 2, y + h / 2],
+    });
+    history.replaceState(null, '', `#${here}`);
+  }, 200);
+}
+
+// ---- the panels over the lower right, the symbol reference and the help on pinning: shut until asked for, one at a time, and
+// shut again by Esc or a reset ----
+buildReference($('reference'));
+const PANELS = { reference: 'symbols', help: 'pins', notes: 'conventions' };       // each panel, and the button that shows it
+
+// the conventions of the study being looked at: its bases, reference bus and fault come from its data
+function buildNotes() {
+  const { model, set } = state;
+  const host = $('notes');
+  host.replaceChildren();
+  heading(host, `Conventions: ${KIND_NAMES[set.kind] ?? set.kind}`);
+  for (const { title, lines } of conventions(model.network, set, model.setFor({ kind: 'powerflow' }))) {
+    make('h3', host, '', title);
+    const list = make('ul', host);
+    for (const line of lines) make('li', list, '', line);
+  }
+}
+
+function showPanel(name) {
+  for (const [panel, button] of Object.entries(PANELS)) {
+    $(panel).hidden = panel !== name;
+    $(button).setAttribute('aria-expanded', String(panel === name));
+  }
+}
+for (const [panel, button] of Object.entries(PANELS)) $(button).addEventListener('click', () => showPanel($(panel).hidden ? panel : null));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') showPanel(null); });
+
+// ---- reset: back to what a first visit shows, in the theme too ----
+let caseIds = [];
+$('reset').addEventListener('click', () => {
+  for (const id of ['kind', 'faultType', 'faultBus']) $(id).selectedIndex = 0;
+  $('units').value = 'pu';
+  showPanel(null);
+  const sameCase = $('case').value === caseIds[0];       // the view then glides back rather than jumping
+  $('case').value = caseIds[0];
+  paint('light', true);
+  openCase(caseIds[0], {}, sameCase).catch(fail);
+});
 
 // ---- loading ----
 const fail = e => { $('status').textContent = `Could not load: ${e.message}. Serve this folder over http (see README.md).`; };
 
-async function openCase(id) {
+// "saved" is what the address held: each part is used only if this case has it, and otherwise the defaults stand
+async function openCase(id, saved = {}, glide = false) {
   const model = await loadCase(id);
   shown = null;
+  const choose = (select, value) => {
+    if (value !== undefined && [...select.options].some(o => o.value === value)) select.value = value;
+  };
   options($('kind'), model.kinds.map(k => [k, KIND_NAMES[k] ?? k]));
   options($('faultType'), model.faultTypes.map(t => [t, t]));
-  options($('faultBus'), model.faultBuses.map(b => [b, `bus ${busNumber(b)}`]));
-  update({ model, selected: null, pinned: new Set(), ...readStudy(model) });
-  home();
+  choose($('kind'), saved.study);
+  choose($('faultType'), saved.fault);
+  faultBuses(model);
+  choose($('faultBus'), saved.at);
+  await model.fetchSet(model.setFor({ kind: $('kind').value, faultType: $('faultType').value, faultBus: $('faultBus').value }));
+  const study = readStudy(model);
+  // a case with no solution has no boxes to set
+  if (!study.set.failed) {
+    choose($('busShow'), saved.bus);
+    choose($('branchShow'), saved.branch);
+    Object.assign(study, { busField: $('busShow').value, branchField: $('branchShow').value });
+  }
+  choose($('units'), saved.units);
+  update({
+    model, ...study, units: $('units').value, selected: model.has(saved.sel) ? saved.sel : null,
+    pinned: new Set((saved.pin ?? []).filter(model.isBus)),
+  });
+  home(glide);
+  if (saved.zoom) zoomTo(saved.zoom);
 }
 
 $('case').addEventListener('change', () => openCase($('case').value).catch(fail));
 // labels are drawn in their font, so it is waited for
-document.fonts.load('12px Workbench').catch(() => {}).then(loadCases).then(cases => {
+document.fonts.load("11px 'Departure Mono'").catch(() => {}).then(loadCases).then(cases => {
+  caseIds = cases.map(c => c.id);
   options($('case'), cases.map(c => [c.id, c.name]));
   $('caseBox').hidden = cases.length < 2;
-  return openCase(cases[0].id);
+  const saved = decode(location.hash);
+  const id = cases.some(c => c.id === saved.case) ? saved.case : cases[0].id;
+  $('case').value = id;
+  return openCase(id, saved);
 }).catch(fail);

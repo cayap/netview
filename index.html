@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>netview</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Workbench&display=swap">
 <link rel="stylesheet" href="netview.css">
 </head>
 <body>
@@ -29,6 +28,25 @@
   <div id="key">
     <div id="legend"></div>
   </div>
+  <aside id="reference" hidden aria-label="Symbols"></aside>
+  <aside id="notes" hidden aria-label="Conventions"></aside>
+  <aside id="help" hidden aria-label="How pinning works">
+    <h2>Pinning</h2>
+    <ul>
+      <li>Click a bus to pin its value.</li>
+      <li>A pinned value stays on screen at any zoom, at full size, and is never left out for lack of room.</li>
+      <li>Click the bus again to unpin it. Pin as many as you like.</li>
+      <li>It shows the quantity the bus colour shows, or the study's first one if the buses have no display.</li>
+      <li>Pins are kept in the address, so a refresh or a copied link keeps them. Reset clears them.</li>
+    </ul>
+  </aside>
+  <nav id="actions">
+    <button id="conventions" type="button" title="What the numbers mean: bases, signs, angle" aria-expanded="false">Conventions</button>
+    <button id="pins" type="button" title="How pinning works" aria-expanded="false">Pins</button>
+    <button id="symbols" type="button" title="Show the symbols" aria-expanded="false">Symbols</button>
+    <button id="reset" type="button" title="Reset everything: case, study, view and theme">Reset</button>
+    <button id="theme" type="button">Theme</button>
+  </nav>
 </main>
 <script type="module" src="js/main.js"></script>
 </body>

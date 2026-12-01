@@ -26,6 +26,7 @@
 - `buses`: `id`, `name`, `kV` (rated, line-to-line).
 - `branches`: `id`, `kind` (`line` or `xfmr`), `from`, `to`.
 - `dcBuses`: `id`, `kV` (rated, per pole). `dcBranches`: `id`, `from`, `to`.
+- `base`: `MVA`, the power base, and `reference`, a list of the bus ids that hold the angle. The conventions panel gives them.
 - `injections`: `id`, `kind` (`gen`, `load`, `shunt` or `conv`), `bus`, a shunt's `element` (`capacitor` or `reactor`), a converter's `dcbus`, and for a `gen` its `letters` (`G` or `SC`).
 
 ## drawing.json
@@ -41,7 +42,8 @@ Page units, y downwards.
 ## data.json and faults/
 
 `data.json` is `{ "sets": [...] }`: the power flow set in full, and each fault listed by its `name`, `kind`, `fault` and
-`file` only. That file holds the whole set and is fetched when the fault is looked at.
+`file` only. That file holds the whole set and is fetched when the fault is looked at. A fault the solver could not do
+also has `"failed": true` in the list, and the viewer does not offer it.
 
 ```json
 { "name": "Power flow", "kind": "powerflow",
@@ -61,6 +63,10 @@ and for each field one number per id, to 5 significant figures. A group of one i
 - `also` names the same quantity in the other unit system; one of the two must have the unit `pu`.
 - `stack` names fields shown one under another when this one is chosen (the phases, or the sequences); this one's own values colour
   the buses. `choice`, if given, is its name in the box.
+- `range`, `[low, high]`, sets the values at the two ends of the colour scale; a value outside takes the colour of its end.
+  Without it a bus voltage in `pu` is coloured against fixed limits: in a power flow reddish below 0.9, yellow at 0.9
+  going into green at 1.0, green to 1.1 and purple above; in a fault from 0 to 1. Any other field runs from its own
+  lowest to its highest value.
 - A field every bus has can be chosen for buses; one every branch has, for branches. Names containing `.to` or starting
   `Ito` (the far end) are listed on click only.
 

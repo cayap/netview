@@ -8,6 +8,10 @@ async function load(file) {
 export const loadCases = () => load('data/cases.json');
 export const busNumber = id => id.replace(/^bus/, '');
 
+// the colour range of bus voltages in pu in a fault: zero to nominal, where a sag is what to see (a power flow's voltage has a
+// scale of its own, in colours.js)
+const STANDARD_RANGE = { shortcircuit: [0, 1] };
+
 // A set is stored as columns, naming each quantity once (see schema.md); this gives values[element][field]. A group of
 // one element may hold plain numbers in place of lists.
 function expand(set) {
@@ -36,7 +40,7 @@ export async function loadCase(id) {
   const dcBuses = byId(network.dcBuses ?? []), dcBranches = byId(network.dcBranches ?? []);
   const { sets } = data;
   for (const set of sets) expand(set);
-  const faults = sets.filter(s => s.fault);
+  const faults = sets.filter(s => s.fault && !s.failed);      // a fault with no solution is not offered
 
   function nameOf(element) {
     if (dcBuses.has(element)) return `DC bus ${element.slice(5)} (${dcBuses.get(element).kV} kV per pole)`;
@@ -78,7 +82,7 @@ export async function loadCase(id) {
   };
 
   // the rated voltages, highest first, each with its colour
-  const PALETTE = ['#b3001b', '#1d2a8a', '#00786b', '#a35c00', '#7a1fa2', '#4a4a4a'];
+  const PALETTE = [0, 1, 2, 3, 4, 5].map(k => `var(--level-${k})`);     // set by the theme in netview.css
   const levels = new Map([...new Set(network.buses.map(b => b.kV))].sort((a, b) => b - a)
     .map((kV, k) => [kV, PALETTE[k % PALETTE.length]]));
   const levelColour = element => levels.get(buses.get(element)?.kV);
@@ -86,15 +90,21 @@ export async function loadCase(id) {
   return {
     levels, levelColour,
     isBus: element => buses.has(element) || dcBuses.has(element),
+    has: element => [buses, branches, injections, dcBuses, dcBranches].some(m => m.has(element)),
     network, drawing, nameOf, fetchSet, texts, label, shownField, seconds,
-    // the lowest and highest bus value of a field
+    // the values at the two ends of the colour scale: the field's own "range" if it has one; else, for a bus voltage in pu, the
+    // standard range of its kind of study, so that a colour means the same in every study; else the lowest and highest value
     range(set, field) {
+      const { range, unit } = set.fields[field];
+      if (range) return range;
+      if (unit === 'pu' && STANDARD_RANGE[set.kind]) return STANDARD_RANGE[set.kind];
       const values = network.buses.map(b => set.values[b.id]?.[field]).filter(v => v !== undefined);
       return [Math.min(...values), Math.max(...values)];
     },
-    kinds: [...new Set(sets.map(s => s.kind))],
+    kinds: [...new Set(sets.filter(s => !s.failed).map(s => s.kind))],
     faultTypes: [...new Set(faults.map(s => s.fault.type))],
-    faultBuses: [...new Set(faults.map(s => s.fault.bus))],
+    // the buses with a solution for this type of fault
+    faultBuses: type => [...new Set(faults.filter(s => s.fault.type === type).map(s => s.fault.bus))],
     setFor: ({ kind, faultType, faultBus }) => sets.find(s => s.kind === kind &&
       (kind !== 'shortcircuit' || (s.fault.type === faultType && s.fault.bus === faultBus))),
     // the fields every bus, or every branch, has in a set; a branch's "to" end is left to the details line
