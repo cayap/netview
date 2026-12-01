@@ -1,0 +1,1 @@
+{"name":"SLG at bus 2","kind":"shortcircuit","failed":true,"fault":{"type":"SLG","bus":"bus2"},"summary":{"sections":[],"notes":["No solution: the DC currents do not balance"]},"fields":{},"columns":[]}

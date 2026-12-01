@@ -1,0 +1,68 @@
+/* retro blue on grey, with netlib's font and symbol sizes */
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; font: 15px/1.4 'Workbench', monospace; background: #c3c6cc; color: #1d2a8a; }
+body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+  background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.05) 2px 3px); }
+header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; padding: 8px 2vw; }
+h1 { font-size: 24px; font-weight: normal; margin: 0; }
+[hidden] { display: none; }
+select { font: inherit; color: #1d2a8a; background: transparent; border: 0; border-bottom: 1px solid #1d2a8a; padding: 2px 6px 1px 0; cursor: pointer; }
+select:hover, select:focus-visible { color: #d6006f; border-bottom-color: #d6006f; }
+option { color: #1d2a8a; background: #c3c6cc; }      /* the opened list needs its own background */
+/* the summary and the legend are written straight on the canvas, like a terminal's output; the pointer passes through to
+   the diagram behind them */
+#info { position: absolute; left: 2vw; top: 4px; max-width: 320px; pointer-events: none; }
+/* terminal tables: names to the left, numbers set right in columns, a dashed rule under each heading */
+#status, #details { margin: 4px 0; }
+#details { color: #7a1fa2; margin-top: 12px; }
+#info h2, #info h3 { margin: 0 0 2px; font: inherit; text-transform: uppercase; border-bottom: 1px dashed currentColor; }
+#info h3 { margin-top: 8px; }
+table { border-collapse: collapse; }
+td { padding: 0 10px 0 0; white-space: nowrap; vertical-align: top; }
+td.number { text-align: right; font-variant-numeric: tabular-nums; }
+#info table { min-width: 260px; }
+#info td.unit { width: 3em; padding-right: 0; }
+.note { opacity: 0.75; }
+#legend td.name { min-width: 4.5em; text-transform: uppercase; }
+#legend td.unit { white-space: normal; }
+.scale { display: flex; align-items: center; gap: 8px; }
+main { flex: 1; min-height: 0; display: flex; position: relative; }
+svg { display: block; flex: 1; min-width: 0; height: 100%; cursor: grab; touch-action: none; }
+svg * { vector-effect: non-scaling-stroke; }
+#key { position: absolute; left: 2vw; bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+#legend { width: 300px; }
+.wire { fill: none; stroke: #1d2a8a; stroke-width: 1.5; }
+.hit { fill: none; stroke: transparent; stroke-width: 22; pointer-events: stroke; }
+.bar { stroke: #1d2a8a; stroke-width: 6; }
+.solid { fill: #1d2a8a; }
+.blip { fill: #d6006f; animation: blink 0.9s steps(1) infinite; }
+.ring { fill: none; stroke: #d6006f; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: spread 1.8s linear infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+@keyframes spread { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+/* for readers who ask for less motion: a still point inside still rings */
+@media (prefers-reduced-motion: reduce) {
+  .blip, .ring { animation: none; }
+  .ring { opacity: 0.5; }
+  .ring:nth-child(2) { transform: scale(0.65); }
+  .ring:nth-child(3) { transform: scale(0.35); }
+}
+text.fault { fill: #d6006f; }
+/* DC cables and buses are double lines (a broad stroke with the page drawn down its middle); converter leads are broken */
+.wire.dc { stroke-width: 5; }
+.bar.dc { stroke-width: 9; }
+.gap { fill: none; stroke: #c3c6cc; stroke-width: 2.2; pointer-events: none; }
+.wire.lead { stroke-dasharray: 7 5; }
+#nosolution { z-index: 1; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 48px; color: #d6006f; pointer-events: none; }
+.flow { fill: none; stroke: #1d2a8a; stroke-width: 1.5; }
+.symbol { fill: #c3c6cc; stroke: #1d2a8a; stroke-width: 1.5; }
+.el { cursor: pointer; }
+.el:hover .wire, .el:hover .bar, .el:hover .symbol { stroke: #2f6bff !important; }
+.el.on .wire, .el.on .bar, .el.on .symbol { stroke: #d6006f !important; }
+.el:hover .solid { fill: #2f6bff; }
+.el.on .solid { fill: #d6006f; }
+.el:focus { outline: none; }
+.el:focus-visible text { text-decoration: underline; }
+.layer-labels, .layer-annotations { pointer-events: none; }   /* clicks pass through to the network */
+text { fill: #1d2a8a; font: 13px 'Workbench', monospace; text-anchor: middle; }
+text.value { fill: #7a1fa2; }
+.scale .ramp { flex: 1; height: 10px; border: 1px solid #6b6f9e; background: linear-gradient(90deg, hsl(185 95% 55%), hsl(219 94% 48%), hsl(253 92% 40%), hsl(286 91% 37%), hsl(320 90% 40%)); }

@@ -1,0 +1,88 @@
+// Loads a case and answers questions about it. Never touches the page.
+async function load(file) {
+  const r = await fetch(file);
+  if (!r.ok) throw new Error(`${file}: ${r.status}`);
+  return r.json();
+}
+
+export const loadCases = () => load('data/cases.json');
+export const busNumber = id => id.replace(/^bus/, '');
+
+// A set is stored as columns, naming each quantity once (see schema.md); this gives values[element][field]. A group of
+// one element may hold plain numbers in place of lists.
+function expand(set) {
+  if (!set.columns) return;
+  set.values = {};
+  for (const { ids, fields } of [set.columns].flat()) {
+    ids.forEach((element, k) => {
+      set.values[element] = Object.fromEntries(Object.entries(fields).map(([name, list]) => [name, [list].flat()[k]]));
+    });
+  }
+}
+
+export async function loadCase(id) {
+  const [network, drawing, data] = await Promise.all(['network', 'drawing', 'data'].map(f => load(`data/${id}/${f}.json`)));
+  const byId = list => new Map(list.map(e => [e.id, e]));
+  const buses = byId(network.buses), branches = byId(network.branches), injections = byId(network.injections);
+  const dcBuses = byId(network.dcBuses ?? []), dcBranches = byId(network.dcBranches ?? []);
+  const { sets } = data;
+  for (const set of sets) expand(set);
+  const faults = sets.filter(s => s.fault);
+
+  function nameOf(element) {
+    if (dcBuses.has(element)) return `DC bus ${element.slice(5)} (${dcBuses.get(element).kV} kV per pole)`;
+    const cable = dcBranches.get(element);
+    if (cable) return `DC cable ${cable.from.slice(5)}-${cable.to.slice(5)}`;
+    const branch = branches.get(element);
+    if (branch) return `${branch.kind === 'xfmr' ? 'Transformer' : 'Line'} ${busNumber(branch.from)}-${busNumber(branch.to)}`;
+    const injection = injections.get(element);
+    if (injection) {
+      const type = injection.kind === 'conv' ? 'Converter' : injection.kind === 'load' ? 'Load' : injection.kind === 'shunt' ? `Shunt ${injection.element}`
+        : injection.letters === 'SC' ? 'Synchronous condenser' : 'Generator';
+      return `${type} at bus ${busNumber(injection.bus)}`;
+    }
+    const bus = buses.get(element);
+    return `Bus ${busNumber(element)} (${bus.name}, ${bus.kV} kV)`;
+  }
+
+  // a value with its unit, then its other form where the field names one ("also"), or [] where the set has none
+  const texts = (set, element, name) => {
+    const { unit, digits, also } = set.fields[name];
+    const value = set.values[element]?.[name];
+    if (value === undefined) return [];
+    const first = `${value.toFixed(digits)}${unit === 'deg' ? '\u00b0' : ` ${unit}`}`;
+    return also ? [first, ...texts(set, element, also)] : [first];
+  };
+  // the field a label takes its number from: the form in the units asked for (pu or SI), or the only one there is
+  function shownField(set, name, units) {
+    const { also } = set.fields[name];
+    return also && (set.fields[name].unit === 'pu') !== (units === 'pu') ? also : name;
+  }
+  // a label is that one value with its unit, or undefined where the set has none
+  const label = (set, element, name, units) => texts(set, element, shownField(set, name, units))[0];
+  // fields offered only through another: its other form ("also"), or one line of its stack
+  const seconds = set => new Set(Object.values(set.fields).flatMap(f => [f.also, ...(f.stack ?? [])]));
+
+  // a fault's values are in its own file, fetched the first time it is looked at
+  const fetchSet = async set => {
+    if (set.file && !set.values) expand(Object.assign(set, await load(`data/${id}/${set.file}`)));
+  };
+
+  return {
+    network, drawing, nameOf, fetchSet, texts, label, shownField, seconds,
+    // the lowest and highest bus value of a field
+    range(set, field) {
+      const values = network.buses.map(b => set.values[b.id]?.[field]).filter(v => v !== undefined);
+      return [Math.min(...values), Math.max(...values)];
+    },
+    kinds: [...new Set(sets.map(s => s.kind))],
+    faultTypes: [...new Set(faults.map(s => s.fault.type))],
+    faultBuses: [...new Set(faults.map(s => s.fault.bus))],
+    setFor: ({ kind, faultType, faultBus }) => sets.find(s => s.kind === kind &&
+      (kind !== 'shortcircuit' || (s.fault.type === faultType && s.fault.bus === faultBus))),
+    // the fields every bus, or every branch, has in a set; a branch's "to" end is left to the details line
+    busFields: set => Object.keys(set.fields).filter(f => !seconds(set).has(f) && network.buses.every(b => set.values[b.id]?.[f] !== undefined)),
+    branchFields: set => Object.keys(set.fields).filter(f => !seconds(set).has(f) && !/\.to\b|^Ito/.test(f) &&
+      network.branches.every(b => set.values[b.id]?.[f] !== undefined)),
+  };
+}

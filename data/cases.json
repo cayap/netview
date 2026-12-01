@@ -1,0 +1,2 @@
+[{ "id": "ieee30", "name": "IEEE 30-bus" }, { "id": "ieee30acdc", "name": "IEEE 30-bus AC/DC" },
+ { "id": "ieee118", "name": "IEEE 118-bus" }]
