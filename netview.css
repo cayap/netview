@@ -39,7 +39,7 @@
 
 /* ---- font ---- */
 /* Departure Mono 1.500, SIL Open Font License (fonts/DepartureMono-LICENSE.txt) */
-@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=47e853d') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=cd1ff0b') format('woff2'); font-display: swap; }
 
 /* ---- page ---- */
 html, body { height: 100%; }
@@ -58,27 +58,31 @@ select:hover, select:focus-visible { color: var(--accent); border-bottom-color: 
 option { color: var(--ink); background: var(--paper); }      /* the opened list needs its own background */
 
 /* ---- panels over the diagram ---- */
-/* the summary and the legend are written straight on the canvas, like a terminal's output; the pointer passes through to
-   the diagram behind them */
+/* the containers pass the pointer through to the diagram where there is no box */
 #info { position: absolute; left: 2vw; top: 4px; max-width: 400px; pointer-events: none; }
-#status, #details { margin: 4px 0; width: fit-content; }       /* each block as wide as its own table, so that its rules are */
-#details { color: var(--value); margin-top: 12px; }
+/* the summary, the selected element and the legend are each a box in the panel colour, so that the diagram behind them, however it is
+   panned, does not run through the text; each is as wide as its own table, so that its rules are */
+#status, #details, #legend { box-sizing: border-box; padding: 6px 12px; background: var(--panel); pointer-events: auto; }
+#status, #details { margin: 0 0 8px; width: fit-content; }
+#status:empty, #legend:empty { display: none; }
+#details { color: var(--value); }
 #key { position: absolute; left: 2vw; bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
-#legend { width: 360px; }
+#legend { width: 384px; }
 /* the values of the element under the pointer, beside it */
 #tip { position: fixed; z-index: 2; pointer-events: none; padding: 4px 10px; background: var(--panel); color: var(--value); }
 #nosolution { z-index: 1; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 48px; color: var(--accent); pointer-events: none; }
 
 /* the buttons, written as text like the controls above: underlined, in capitals */
 #actions { position: absolute; right: 2vw; bottom: 12px; display: flex; gap: 24px; }
-#actions button, #details button, #faultStep button, #latest button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
-#actions button, #details button, #latest button { text-transform: uppercase; }
+#actions button, #details button, #faultStep button, #latest button, #chips button, #controlsToggle, #barStep button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
+#actions button, #details button, #latest button, #chips button, #controlsToggle { text-transform: uppercase; }
 #actions button:hover, #actions button:focus-visible, #details button:hover, #details button:focus-visible,
 #latest button:hover, #latest button:focus-visible,
-#faultStep button:hover, #faultStep button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+#faultStep button:hover, #faultStep button:focus-visible, #chips button:hover, #chips button:focus-visible,
+#controlsToggle:hover, #controlsToggle:focus-visible, #barStep button:hover, #barStep button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
 #details button { margin-top: 6px; pointer-events: auto; }       /* the panel passes the pointer through to the diagram, but not its button */
 #faultStep button { padding: 0 8px 1px; margin: 0 2px; }
-#actions button[aria-expanded="true"] { border-bottom-style: double; border-bottom-width: 3px; }       /* the symbols are showing */
+#actions button[aria-expanded="true"], #chips button[aria-expanded="true"], #controlsToggle[aria-expanded="true"] { border-bottom-style: double; border-bottom-width: 3px; }       /* the symbols are showing */
 
 /* the symbol reference, above the buttons: the symbols as the diagram draws them, in two columns */
 #reference, #help, #notes, #latest, #history { position: absolute; right: 2vw; bottom: 44px; z-index: 3; padding: 8px 12px 6px; background: var(--panel); color: var(--ink); }
@@ -160,6 +164,59 @@ text.fault { fill: var(--accent); }
 /* ---- motion ---- */
 /* a change of theme cross-fades its colours; the page adds "fading" for that moment only, so that hovering and drawing stay instant */
 html.fading, html.fading * { transition: color 0.25s ease-out, background-color 0.25s ease-out, border-color 0.25s ease-out, fill 0.25s ease-out, stroke 0.25s ease-out; }
+
+/* ---- touch ---- */
+/* a finger needs about 40 px to hit: the controls grow where the main pointer is one */
+@media (pointer: coarse) {
+  /* the boxes only show text, and on a small screen they cover most of the map: a touch goes through them to the map, so that a
+     pinch or a drag can start anywhere; their buttons still take it */
+  #status, #details, #legend { pointer-events: none; }
+  header { gap: 6px 22px; }
+  header select { min-height: 40px; }
+  #actions button, #details button, #latest button, #faultStep button, #chips button, #controlsToggle, #barStep button { min-height: 40px; padding-left: 6px; padding-right: 6px; }
+  #actions { gap: 14px; }
+  #faultStep button { min-width: 44px; }
+}
+
+/* ---- small screens ---- */
+/* Under 900 px the diagram has the whole screen and everything else is behind a few doors: Controls on the top bar, and Summary, Legend
+   and Menu at the foot. One opens at a time, as a card over the map; the selected element's card opens by itself. Larger screens are
+   as they were. The page sets data-controls, data-card, data-menu and data-selection on the body. */
+#where, #controlsToggle, #barStep, #chips { display: none; }
+#controls { display: contents; }
+#details button.dismiss { display: none; }
+@media (max-width: 900px) {
+  header { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 4px 8px; min-height: 48px; position: relative; z-index: 6; }
+  h1 { font-size: 18px; flex: none; }
+  #where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: 1; min-width: 0; overflow: hidden; font-size: 12px; line-height: 1.25; }       /* two lines, so that a fault fits */
+  #barStep { display: flex; flex: none; gap: 2px; }
+  #barStep[hidden] { display: none; }
+  #barStep button { padding: 0 10px 1px; }
+  #controlsToggle { display: block; flex: none; }
+  #controls { display: none; }
+  body[data-controls="open"] #controls { display: flex; flex-direction: column; gap: 6px; position: absolute; top: 100%; left: 0; right: 0;
+    max-height: 70vh; overflow-y: auto; padding: 8px 12px 12px; background: var(--panel); }
+  #controls [hidden] { display: none; }
+  #controls label, #faultStep { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #controls select { flex: 1; min-width: 0; min-height: 44px; }
+  #faultStep button { display: none; }       /* the step buttons are on the bar */
+  #net { height: calc(100% - 52px); }
+  #chips { display: flex; position: absolute; left: 0; right: 0; bottom: 0; height: 52px; align-items: center; justify-content: space-around;
+    background: var(--panel); z-index: 5; }
+  #info { left: 8px; right: 8px; top: auto; bottom: 60px; max-width: none; max-height: 58vh; overflow-y: auto; }
+  #status, #details, #legend { pointer-events: auto; width: auto; }
+  #status, #details, #legend { display: none; }
+  #status, #details { margin: 0 0 6px; }
+  body[data-card="summary"] #status, body[data-selection="some"] #details, body[data-card="legend"] #legend { display: block; }
+  #details button.dismiss { display: inline-block; margin-left: 24px; }
+  #key { left: 8px; right: 8px; bottom: 60px; }
+  #actions { display: none; }
+  body[data-menu="open"] #actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: absolute; right: 8px; bottom: 60px;
+    z-index: 6; padding: 8px 12px; background: var(--panel); }
+  #actions button { text-align: left; min-height: 44px; }
+  #reference, #help, #notes, #latest, #history { left: 8px; right: 8px; bottom: 60px; max-width: none; max-height: 62vh; overflow-y: auto; }
+  #reference .rows { grid-template-columns: 1fr; }
+}
 
 /* ---- fault mark ---- */
 /* the fault mark pulses a few times, then rests: the rings fade out and stay gone, the dot stays lit */

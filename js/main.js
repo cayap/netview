@@ -1,16 +1,17 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file holds what is being looked at and everything around the diagram: controls, legend, details, zoom and pan.
-import { loadCases, loadCase, busNumber } from './data.js?v=47e853d';
-import { draw, drawText, LEVEL } from './draw.js?v=47e853d';
-import { encode, decode } from './persist.js?v=47e853d';
-import { scaleFor, gradient, along } from './colours.js?v=47e853d';
-import { buildReference } from './reference.js?v=47e853d';
-import { valueTables } from './values.js?v=47e853d';
-import { conventions } from './conventions.js?v=47e853d';
-import { CHANGELOG } from './changelog.js?v=47e853d';
+import { loadCases, loadCase, busNumber } from './data.js?v=cd1ff0b';
+import { draw, drawText, LEVEL } from './draw.js?v=cd1ff0b';
+import { encode, decode } from './persist.js?v=cd1ff0b';
+import { scaleFor, gradient, along } from './colours.js?v=cd1ff0b';
+import { buildReference } from './reference.js?v=cd1ff0b';
+import { valueTables } from './values.js?v=cd1ff0b';
+import { conventions } from './conventions.js?v=cd1ff0b';
+import { CHANGELOG } from './changelog.js?v=cd1ff0b';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
+const small = matchMedia('(max-width: 900px)');       // the layout for a phone or a small tablet (netview.css, "small screens")
 const state = { model: null, set: null, busField: '', branchField: '', units: 'pu', selected: null, pinned: new Set(), scale: 1, opening: 1 };
 
 function update(patch) {
@@ -20,7 +21,16 @@ function update(patch) {
   draw(svg, state, pick);
   legend();
   details();
+  where();
   save();
+}
+
+// where the page is, in one line for the top bar of a small screen: the case, the study and the fault
+function where() {
+  const text = id => $(id).selectedOptions[0]?.textContent ?? '';
+  // a fault is a short circuit, so it is named by its type and bus alone
+  const study = $('kind').value === 'shortcircuit' ? `${$('faultType').value} at ${text('faultBus').split('  ')[0]}` : text('kind');
+  $('where').textContent = `${text('case')} \u00b7 ${study}`;
 }
 
 // ---- legend and details ----
@@ -76,6 +86,7 @@ const HINT = $('details').textContent;      // what the panel says while nothing
 function details() {
   const { model, set, selected } = state;
   const host = $('details');
+  document.body.dataset.selection = selected ? 'some' : 'none';       // a small screen shows the card only when there is one
   if (!selected) {
     host.textContent = HINT;
     return;
@@ -91,6 +102,9 @@ function details() {
     button.title = `Show the ${type} fault at this bus`;
     button.addEventListener('click', () => faultAt(selected));
   }
+  const dismiss = make('button', host, 'dismiss', 'Close');       // for a small screen, where the card covers the map
+  dismiss.type = 'button';
+  dismiss.addEventListener('click', () => update({ selected: null }));
 }
 
 // ---- the values of the element under the pointer ----
@@ -184,7 +198,7 @@ function showOptions(select, set, fields, wanted) {
 // the study the controls point at
 function readStudy(model) {
   const kind = $('kind').value;
-  $('faultTypeBox').hidden = $('faultBusBox').hidden = $('faultStep').hidden = kind !== 'shortcircuit';
+  $('faultTypeBox').hidden = $('faultBusBox').hidden = $('faultStep').hidden = $('barStep').hidden = kind !== 'shortcircuit';
   const set = model.setFor({ kind, faultType: $('faultType').value, faultBus: $('faultBus').value });
   // a case with no solution has nothing to show, and leaves the boxes as they were for the next one
   $('nosolution').hidden = !set.failed;
@@ -276,12 +290,15 @@ const apply = () => {
   }
   save();
 };
-const at = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+const atXY = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+const at = e => atXY(e.clientX, e.clientY);
 
 // the whole diagram, centred in the room to the right of the summary and legend, at its natural size if that is larger
 function home(glide = false) {
-  const box = svg.querySelector('.layer-network').getBBox(), margin = 30;
-  const covered = Math.max($('info').getBoundingClientRect().right, $('legend').getBoundingClientRect().right)
+  // the margin is more on a small screen, where the labels beyond the drawing would otherwise be cut off at the edge
+  const box = svg.querySelector('.layer-network').getBBox(), margin = small.matches ? 90 : 30;
+  // the room the boxes take on the left, which a small screen has none of: its cards are shut until asked for
+  const covered = small.matches ? 0 : Math.max($('info').getBoundingClientRect().right, $('legend').getBoundingClientRect().right)
     - svg.getBoundingClientRect().left;
   const free = svg.clientWidth - covered;
   const width = box.width + 2 * margin, height = box.height + 2 * margin;
@@ -322,9 +339,53 @@ svg.addEventListener('wheel', e => {
   view = [p.x - (p.x - view[0]) * s, p.y - (p.y - view[1]) * s, view[2] * s, view[3] * s];
   apply();
 }, { passive: false });
-svg.addEventListener('pointerdown', e => { glides++; from = { p: at(e), x: e.clientX, y: e.clientY }; moved = false; });
-window.addEventListener('pointerup', () => { from = null; });
+// Fingers: one drags the view, two pinch it, zooming about their centre and following it as they move. The pointers down are
+// kept in "fingers"; "pinch" is the distance and centre of two of them at the last move.
+const fingers = new Map();
+let pinch = null;
+const measure = () => {
+  const [[x1, y1], [x2, y2]] = [...fingers.values()];
+  return { distance: Math.hypot(x2 - x1, y2 - y1), x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+};
+function pinchMove() {
+  const now = measure();
+  if (now.distance < 1 || pinch.distance < 1) return;
+  const ratio = pinch.distance / now.distance, before = atXY(pinch.x, pinch.y);       // fingers apart, view smaller
+  view = [before.x - (before.x - view[0]) * ratio, before.y - (before.y - view[1]) * ratio, view[2] * ratio, view[3] * ratio];
+  apply();
+  const after = atXY(now.x, now.y);       // where the old centre of the fingers has gone: bring it under the new one
+  view = [view[0] + before.x - after.x, view[1] + before.y - after.y, view[2], view[3]];
+  apply();
+  pinch = now;
+}
+svg.addEventListener('pointerdown', e => {
+  glides++;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 2) {
+    pinch = measure();
+    from = null;
+    moved = true;       // what follows is not a tap
+    return;
+  }
+  from = { p: at(e), x: e.clientX, y: e.clientY };
+  moved = false;
+});
+// a finger up: if one is left it carries on dragging from where it is, rather than jumping
+const release = e => {
+  fingers.delete(e.pointerId);
+  pinch = null;
+  const [rest] = [...fingers.values()];
+  from = rest ? { p: atXY(rest[0], rest[1]), x: rest[0], y: rest[1] } : null;
+  if (rest) moved = true;
+};
+window.addEventListener('pointerup', release);
+window.addEventListener('pointercancel', release);
 svg.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch && fingers.size === 2) {
+    pinchMove();
+    return;
+  }
   if (!from || (!moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 4)) return;
   moved = true;
   const p = at(e);
@@ -421,13 +482,39 @@ function buildNotes() {
 }
 
 function showPanel(name) {
+  if (name) closeDoors();
   for (const [panel, button] of Object.entries(PANELS)) {
     $(panel).hidden = panel !== name;
     if (button) $(button).setAttribute('aria-expanded', String(panel === name));
   }
 }
 for (const [panel, button] of Object.entries(PANELS)) if (button) $(button).addEventListener('click', () => showPanel($(panel).hidden ? panel : null));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') showPanel(null); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { showPanel(null); closeDoors(); } });
+
+// ---- small screens: the diagram has the whole screen, and one door at a time opens a card over it ----
+// Controls (on the top bar) lists the dropdowns; Summary and Legend show their box; Menu lists the buttons.
+const DOORS = ['controlsToggle', 'chipSummary', 'chipLegend', 'chipMenu'];
+function closeDoors() {
+  for (const flag of ['controls', 'card', 'menu']) delete document.body.dataset[flag];
+  for (const id of DOORS) $(id).setAttribute('aria-expanded', 'false');
+}
+function door(flag, value, button) {
+  const wasOpen = document.body.dataset[flag] === value;
+  closeDoors();
+  showPanel(null);
+  if (wasOpen) return;
+  document.body.dataset[flag] = value;
+  $(button).setAttribute('aria-expanded', 'true');
+}
+$('controlsToggle').addEventListener('click', () => door('controls', 'open', 'controlsToggle'));
+$('chipSummary').addEventListener('click', () => door('card', 'summary', 'chipSummary'));
+$('chipLegend').addEventListener('click', () => door('card', 'legend', 'chipLegend'));
+$('chipMenu').addEventListener('click', () => door('menu', 'open', 'chipMenu'));
+$('barPrev').addEventListener('click', () => stepFault(-1));
+$('barNext').addEventListener('click', () => stepFault(1));
+// a tap on the map, not a drag, puts the cards away
+svg.addEventListener('click', () => { if (small.matches) { closeDoors(); showPanel(null); } });
+small.addEventListener('change', () => { closeDoors(); if (state.model) home(); });
 
 // ---- reset: back to what a first visit shows, in the theme too ----
 let caseIds = [];

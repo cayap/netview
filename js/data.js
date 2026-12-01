@@ -1,8 +1,8 @@
 // Loads a case and answers questions about it. Never touches the page.
-import { derive } from './derived.js?v=47e853d';
+import { derive } from './derived.js?v=cd1ff0b';
 
 async function load(file) {
-  const r = await fetch(`${file}?v=47e853d`);
+  const r = await fetch(`${file}?v=cd1ff0b`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return r.json();
 }

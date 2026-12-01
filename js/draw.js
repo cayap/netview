@@ -1,10 +1,10 @@
 // Draws the whole diagram for what is being looked at: the network, its colours, the labels and the fault, bottom to
 // top. Everything is redrawn on any change, which is quick enough for networks of this size. What the text says is
 // labels.js and where it goes is place.js; this file writes it.
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=47e853d';
-import { labels, faultCurrent } from './labels.js?v=47e853d';
-import { scaleFor, colourAt } from './colours.js?v=47e853d';
-import { place, faultSpot } from './place.js?v=47e853d';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=cd1ff0b';
+import { labels, faultCurrent } from './labels.js?v=cd1ff0b';
+import { scaleFor, colourAt } from './colours.js?v=cd1ff0b';
+import { place, faultSpot } from './place.js?v=cd1ff0b';
 
 const INJECTIONS = { gen, load, shunt, conv };
 // the bus choice that colours by rated voltage in place of a study's values

@@ -4,11 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>netview</title>
-<link rel="stylesheet" href="netview.css?v=47e853d">
+<link rel="stylesheet" href="netview.css?v=cd1ff0b">
 </head>
 <body>
 <header>
   <h1>netview</h1>
+  <span id="where"></span>
+  <span id="barStep" hidden>
+    <button id="barPrev" type="button" title="The previous fault">‹</button>
+    <button id="barNext" type="button" title="The next fault">›</button>
+  </span>
+  <button id="controlsToggle" type="button" title="Case, study, fault and what is shown" aria-expanded="false">Controls</button>
+  <div id="controls">
   <label id="caseBox" hidden>Case <select id="case"></select></label>
   <label>Study <select id="kind"></select></label>
   <label id="faultTypeBox">Fault <select id="faultType"></select></label>
@@ -21,6 +28,7 @@
   <label>Bus <select id="busShow"></select></label>
   <label>Branch <select id="branchShow"></select></label>
   <label>Units <select id="units"><option value="pu">pu</option><option value="si">SI</option></select></label>
+  </div>
 </header>
 <main>
   <div id="info">
@@ -63,7 +71,12 @@
     <button id="reset" type="button" title="Reset everything: case, study, view and theme">Reset</button>
     <button id="theme" type="button">Theme</button>
   </nav>
+  <nav id="chips">
+    <button id="chipSummary" type="button" aria-expanded="false">Summary</button>
+    <button id="chipLegend" type="button" aria-expanded="false">Legend</button>
+    <button id="chipMenu" type="button" aria-expanded="false">Menu</button>
+  </nav>
 </main>
-<script type="module" src="js/main.js?v=47e853d"></script>
+<script type="module" src="js/main.js?v=cd1ff0b"></script>
 </body>
 </html>

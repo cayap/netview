@@ -4,6 +4,13 @@
 
 export const CHANGELOG = [
   {
+    version: '0.5', date: '2 Dec 2026', changes: [
+      'Works on a tablet or a phone: the map has the whole screen, and Controls, Summary, Legend and Menu open as cards over it.',
+      'Pinch to zoom and drag with two fingers; buttons and dropdowns are larger on a touch screen.',
+      'The summary, selected element and legend sit in boxes in the panel colour, so the map no longer runs through their text.',
+    ],
+  },
+  {
     version: '0.4', date: '2 Dec 2026', changes: [
       'Step between faults with the ‹ › buttons or the left and right arrow keys, in order of bus number or worst fault current first.',
       'Fault here: select a bus and set the fault there, from a power flow too.',
