@@ -75,4 +75,40 @@ export function derive(set, network, nameOf) {
       .map(([id, x]) => [nameOf(id), x.toFixed(digits), 'MW']),
   });
   set.summary?.sections.push(largest('P', 'Largest flows', 1), largest('loss', 'Largest losses', 2));
+  set.summary?.sections.push(...networkSections(network, values, nameOf));
+}
+
+// the summary's sections on the network's own limits and islands, where the network gives them
+function networkSections(network, values, nameOf) {
+  const sections = [];
+  const judged = network.buses.filter(b => b.Vmin !== undefined && values[b.id]?.V !== undefined);
+  if (judged.length) {
+    const outside = judged.map(b => [b, values[b.id].V]).filter(([b, v]) => v < b.Vmin - 1e-9 || v > b.Vmax + 1e-9)
+      .sort((a, b) => Math.max(b[0].Vmin - b[1], b[1] - b[0].Vmax) - Math.max(a[0].Vmin - a[1], a[1] - a[0].Vmax));
+    sections.push({
+      title: 'Voltage limits',
+      rows: [['Buses outside', `${outside.length} of ${judged.length}`, ''],
+        ...outside.slice(0, LARGEST).map(([b, v]) => [nameOf(b.id), v.toFixed(3), 'pu'])],
+    });
+  }
+  if ((network.islands?.length ?? 0) > 1) {
+    sections.push({
+      title: 'AC islands',
+      rows: network.islands.map(i => [`Island ${i.id}`, `${network.buses.filter(b => b.island === i.id).length} buses`, `${i.f0} Hz`]),
+    });
+  }
+  return sections;
+}
+
+// A fault set's converter current as a share of the converter's limit (Imax, per phase), which is the one loading the data supports.
+// set is a fault with its values expanded; network is network.json.
+export function deriveFault(set, network) {
+  let any = false;
+  for (const i of network.injections) {
+    const x = set.values[i.id];
+    if (i.kind !== 'conv' || !(i.Imax > 0) || !x || x['I.a'] === undefined) continue;
+    x.loading = 100 * Math.max(x['I.a'], x['I.b'], x['I.c']) / i.Imax;
+    any = true;
+  }
+  if (any) set.fields.loading = { label: 'Converter current, share of its limit', unit: '%', digits: 0 };
 }

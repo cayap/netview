@@ -6,8 +6,8 @@
    below 0.9 pu to above 1.1 pu */
 :root {
   color-scheme: light;
-  --ink: #1d2a8a; --accent: #d6006f; --value: #7a1fa2; --paper: #eceef3; --hover: #2f6bff;
-  --panel: #dcdfe8; --edge: #6b6f9e; --scan: rgba(0, 0, 0, 0.04);
+  --ink: #0f2f7a; --accent: #c8372d; --value: #006a9e; --paper: #e6eff9; --hover: #0b84d6;
+  --panel: #d2e1f3; --edge: #4f7cc0; --scan: rgba(20, 70, 160, 0.05);
   --level-0: #b3001b; --level-1: #1d2a8a; --level-2: #00786b; --level-3: #a35c00; --level-4: #7a1fa2; --level-5: #4a4a4a;
   --ramp-0: hsl(0 75% 42%); --ramp-1: hsl(28 85% 42%); --ramp-2: hsl(48 85% 40%); --ramp-3: hsl(95 60% 36%); --ramp-4: hsl(140 60% 30%);
   --under-1: hsl(355 80% 32%); --under-0: hsl(10 80% 46%); --warn: hsl(46 92% 38%); --ok: hsl(140 60% 30%); --over-0: hsl(285 60% 44%); --over-1: hsl(265 65% 34%);
@@ -39,7 +39,7 @@
 
 /* ---- font ---- */
 /* Departure Mono 1.500, SIL Open Font License (fonts/DepartureMono-LICENSE.txt) */
-@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=cd1ff0b') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=f488460') format('woff2'); font-display: swap; }
 
 /* ---- page ---- */
 html, body { height: 100%; }
@@ -59,7 +59,8 @@ option { color: var(--ink); background: var(--paper); }      /* the opened list 
 
 /* ---- panels over the diagram ---- */
 /* the containers pass the pointer through to the diagram where there is no box */
-#info { position: absolute; left: 2vw; top: 4px; max-width: 400px; pointer-events: none; }
+#info { position: absolute; left: 2vw; top: 4px; max-width: 400px; pointer-events: none;
+  max-height: calc(100% - 230px); overflow-y: auto; scrollbar-width: thin; }       /* scrolls, rather than run under the legend */
 /* the summary, the selected element and the legend are each a box in the panel colour, so that the diagram behind them, however it is
    panned, does not run through the text; each is as wide as its own table, so that its rules are */
 #status, #details, #legend { box-sizing: border-box; padding: 6px 12px; background: var(--panel); pointer-events: auto; }
@@ -83,6 +84,19 @@ option { color: var(--ink); background: var(--paper); }      /* the opened list 
 #details button { margin-top: 6px; pointer-events: auto; }       /* the panel passes the pointer through to the diagram, but not its button */
 #faultStep button { padding: 0 8px 1px; margin: 0 2px; }
 #actions button[aria-expanded="true"], #chips button[aria-expanded="true"], #controlsToggle[aria-expanded="true"] { border-bottom-style: double; border-bottom-width: 3px; }       /* the symbols are showing */
+
+/* edit mode: a bar of its own at the top, and handles on the diagram that stay the same size on screen */
+#editbar { position: absolute; top: 8px; right: 2vw; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline;
+  padding: 4px 12px; background: var(--panel); max-width: 52%; }
+#editbar[hidden] { display: none; }       /* the id rule above would otherwise keep it showing */
+#editbar button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; text-transform: uppercase; }
+#editbar button:hover, #editbar button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+#editNote { color: var(--value); }
+body[data-editing="on"] { user-select: none; }       /* a double click puts a bend in; it should not select a word */
+.handle { fill: var(--paper); stroke: var(--accent); stroke-width: 1.5; cursor: move; pointer-events: all; }
+.handle.bus { fill: var(--accent); fill-opacity: 0.35; }
+.handle.bend { fill: var(--accent); }
+#actions button[aria-pressed="true"] { border-bottom-style: double; border-bottom-width: 3px; }
 
 /* the symbol reference, above the buttons: the symbols as the diagram draws them, in two columns */
 #reference, #help, #notes, #latest, #history { position: absolute; right: 2vw; bottom: 44px; z-index: 3; padding: 8px 12px 6px; background: var(--panel); color: var(--ink); }

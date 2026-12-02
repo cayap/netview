@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>netview</title>
-<link rel="stylesheet" href="netview.css?v=cd1ff0b">
+<link rel="stylesheet" href="netview.css?v=f488460">
 </head>
 <body>
 <header>
@@ -31,6 +31,14 @@
   </div>
 </header>
 <main>
+  <div id="editbar" hidden>
+    <span>Editing layout: drag a square (bus, converter), circle (number, generator) or small circle (bend); double-click a line to add a bend, a bend to remove it</span>
+    <button id="editUndo" type="button">Undo</button>
+    <button id="editSave" type="button">Save</button>
+    <button id="editDiscard" type="button">Discard</button>
+    <button id="editDone" type="button">Done</button>
+    <span id="editNote" role="status"></span>
+  </div>
   <div id="info">
     <div id="status" role="status"></div>
     <div id="details" role="status">Click an element. Scroll to zoom, drag to pan, double-click to reset.</div>
@@ -69,6 +77,7 @@
     <button id="symbols" type="button" title="Show the symbols" aria-expanded="false">Symbols</button>
     <button id="changelog" type="button" title="How the site has changed, version by version" aria-expanded="false">Changelog</button>
     <button id="reset" type="button" title="Reset everything: case, study, view and theme">Reset</button>
+    <button id="edit" type="button" title="Move buses, numbers, bends and generators, and save the layout (on this computer only)" aria-pressed="false" hidden>Edit layout</button>
     <button id="theme" type="button">Theme</button>
   </nav>
   <nav id="chips">
@@ -77,6 +86,6 @@
     <button id="chipMenu" type="button" aria-expanded="false">Menu</button>
   </nav>
 </main>
-<script type="module" src="js/main.js?v=cd1ff0b"></script>
+<script type="module" src="js/main.js?v=f488460"></script>
 </body>
 </html>

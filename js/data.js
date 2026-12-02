@@ -1,8 +1,9 @@
 // Loads a case and answers questions about it. Never touches the page.
-import { derive } from './derived.js?v=cd1ff0b';
+import { derive, deriveFault } from './derived.js?v=f488460';
+import { factTables } from './facts.js?v=f488460';
 
 async function load(file) {
-  const r = await fetch(`${file}?v=cd1ff0b`);
+  const r = await fetch(`${file}?v=f488460`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return r.json();
 }
@@ -37,6 +38,7 @@ function expand(set) {
 
 export async function loadCase(id) {
   const [network, drawing, data] = await Promise.all(['network', 'drawing', 'data'].map(f => load(`data/${id}/${f}.json`)));
+  network.islands = [network.islands ?? []].flat();       // the exporter writes a list of one as the one
   const byId = list => new Map(list.map(e => [e.id, e]));
   const buses = byId(network.buses), branches = byId(network.branches), injections = byId(network.injections);
   const dcBuses = byId(network.dcBuses ?? []), dcBranches = byId(network.dcBranches ?? []);
@@ -81,7 +83,10 @@ export async function loadCase(id) {
 
   // a fault's values are in its own file, fetched the first time it is looked at
   const fetchSet = async set => {
-    if (set.file && !set.values) expand(Object.assign(set, await load(`data/${id}/${set.file}`)));
+    if (set.file && !set.values) {
+      expand(Object.assign(set, await load(`data/${id}/${set.file}`)));
+      deriveFault(set, network);
+    }
   };
 
   // the rated voltages, highest first, each with its colour
@@ -90,11 +95,28 @@ export async function loadCase(id) {
     .map((kV, k) => [kV, PALETTE[k % PALETTE.length]]));
   const levelColour = element => levels.get(buses.get(element)?.kV);
 
+  // the AC islands and DC grids, each with a colour of its own, for colouring a network by the part it belongs to
+  const islandIds = [...new Set(network.buses.map(b => b.island).filter(i => i !== undefined))].sort((a, b) => a - b);
+  const gridIds = [...new Set((network.dcBuses ?? []).map(b => b.grid).filter(g => g !== undefined))].sort((a, b) => a - b);
+  const groups = new Map([
+    ...islandIds.map(i => [`ac${i}`, { label: `AC island ${i}`, detail: network.islands.find(x => x.id === i)?.f0 ? `${network.islands.find(x => x.id === i).f0} Hz` : '' }]),
+    ...gridIds.map(g => [`dc${g}`, { label: `DC grid ${g}`, detail: '' }]),
+  ]);
+  [...groups.values()].forEach((group, k) => { group.colour = PALETTE[(k + 1) % PALETTE.length]; });       // from the second colour: the first is the red of an alarm
+  const groupOf = element => {
+    if (buses.has(element)) return `ac${buses.get(element).island}`;
+    if (dcBuses.has(element)) return `dc${dcBuses.get(element).grid}`;
+    if (dcBranches.has(element)) return `dc${dcBuses.get(dcBranches.get(element).from)?.grid}`;
+    const branch = branches.get(element);
+    return branch && buses.has(branch.from) ? `ac${buses.get(branch.from).island}` : undefined;
+  };
+  const groupColour = element => groups.get(groupOf(element))?.colour;
+
   return {
-    levels, levelColour,
+    levels, levelColour, groups, groupColour, hasGroups: islandIds.length > 1 || gridIds.length > 0,
     isBus: element => buses.has(element) || dcBuses.has(element),
     has: element => [buses, branches, injections, dcBuses, dcBranches].some(m => m.has(element)),
-    network, drawing, nameOf, fetchSet, texts, label, shownField, seconds,
+    network, drawing, nameOf, facts: element => factTables(network, element), fetchSet, texts, label, shownField, seconds,
     // the values at the two ends of the colour scale: the field's own "range" if it has one; else, for a bus voltage in pu, the
     // standard range of its kind of study, so that a colour means the same in every study; else the lowest and highest value
     range(set, field) {

@@ -1,14 +1,15 @@
 // Draws the whole diagram for what is being looked at: the network, its colours, the labels and the fault, bottom to
 // top. Everything is redrawn on any change, which is quick enough for networks of this size. What the text says is
 // labels.js and where it goes is place.js; this file writes it.
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=cd1ff0b';
-import { labels, faultCurrent } from './labels.js?v=cd1ff0b';
-import { scaleFor, colourAt } from './colours.js?v=cd1ff0b';
-import { place, faultSpot } from './place.js?v=cd1ff0b';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=f488460';
+import { labels, faultCurrent } from './labels.js?v=f488460';
+import { scaleFor, colourAt } from './colours.js?v=f488460';
+import { place, faultSpot } from './place.js?v=f488460';
 
 const INJECTIONS = { gen, load, shunt, conv };
 // the bus choice that colours by rated voltage in place of a study's values
 export const LEVEL = '@level';
+export const ISLAND = '@island';       // the same, by AC island and DC grid
 
 // A branch's line is as wide as the quantity shown on the branches is large, from LEAST to MOST pixels, so that the heavy corridors
 // stand out. The square root keeps the small ones visible. A stacked quantity (the phase currents) is taken at its largest member.
@@ -42,7 +43,11 @@ function drawNetwork(group, state, pick, previous, fades) {
     return g;
   };
   // bars last, so they lie over the ends of everything that joins them
-  for (const b of network.dcBranches ?? []) dcBranch(element(b.id), drawing.dcBranches[b.id]);
+  for (const b of network.dcBranches ?? []) {
+    const g = element(b.id);
+    dcBranch(g, drawing.dcBranches[b.id]);
+    if (state.busField === ISLAND) g.querySelector('.wire').style.setProperty('--level', model.groupColour(b.id));
+  }
   for (const b of network.branches) {
     const g = element(b.id);
     branch(g, drawing.branches[b.id]);
@@ -50,6 +55,7 @@ function drawNetwork(group, state, pick, previous, fades) {
     if (w) g.querySelector('.wire').style.strokeWidth = `${w}px`;
     // by voltage level, a line takes its buses' colour; a transformer, which joins two levels, keeps its own
     if (state.busField === LEVEL && b.kind === 'line') g.querySelector('.wire').style.setProperty('--level', model.levelColour(b.from));
+    if (state.busField === ISLAND) g.querySelector('.wire').style.setProperty('--level', model.groupColour(b.id));
   }
   for (const i of network.injections) INJECTIONS[i.kind](element(i.id), { ...i, ...drawing.injections[i.id] });
   const colours = new Map();
@@ -65,7 +71,11 @@ function drawNetwork(group, state, pick, previous, fades) {
       fades.push([bar, stroke]);
     } else bar.style.setProperty('--level', stroke);
   }
-  for (const b of network.dcBuses ?? []) dcBus(element(b.id), drawing.dcBuses[b.id]);
+  for (const b of network.dcBuses ?? []) {
+    const g = element(b.id);
+    dcBus(g, drawing.dcBuses[b.id]);
+    if (state.busField === ISLAND) g.querySelector('.bar').style.setProperty('--level', model.groupColour(b.id));
+  }
   return colours;
 }
 
@@ -73,6 +83,7 @@ function drawNetwork(group, state, pick, previous, fades) {
 function busColour({ model, set, busField }) {
   if (!busField) return () => undefined;
   if (busField === LEVEL) return model.levelColour;
+  if (busField === ISLAND) return model.groupColour;
   const scale = scaleFor(model, set, busField);
   return id => {
     const v = set.values[id]?.[busField];
@@ -97,12 +108,12 @@ export function drawText(svg, state) {
   if (!group) return 0;
   group.replaceChildren();
   const { failed, fault: where } = state.set;
-  // voltage levels are told by colour alone
-  const shown = state.busField === LEVEL ? { ...state, busField: '' } : state;
+  // voltage levels, islands and grids are told by colour alone
+  const shown = state.busField === LEVEL || state.busField === ISLAND ? { ...state, busField: '' } : state;
   // a pinned bus shows the chosen quantity, or the study's first where the choice has no value to show
   const pinField = failed ? '' : shown.busField || state.model.busFields(state.set)[0];
   // a case with no solution shows its bus numbers only
-  const chosen = failed ? { ...state, busField: '', branchField: '' } : shown;
+  const chosen = failed || state.editing ? { ...state, busField: '', branchField: '' } : shown;       // editing shows the bus numbers only
   const items = labels({ ...chosen, pinField });
   if (where && !failed) items.push(faultCurrent(state, where.bus));
   const { placed, hidden } = place(items, state);

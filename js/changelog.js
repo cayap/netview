@@ -4,6 +4,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.6', date: '2 Dec 2026', changes: [
+      'More of the network in the selected element\'s card: a bus\'s type, AC island, voltage limits and area; a line\'s series and shunt impedance, zero sequence marked where it is assumed; a transformer\'s tap, phase shift, windings and neutral grounding; a converter\'s control modes and current limit; a DC cable\'s resistance, inductance and capacitance.',
+      'A fault shows a converter\'s current as a share of its limit.',
+      'The power flow summary lists the buses outside their voltage limits, and the AC islands with their sizes.',
+      'Bus colouring by AC island and DC grid, beside voltage level.',
+      'A new light theme in blueprint colours.',
+    ],
+  },
+  {
     version: '0.5', date: '2 Dec 2026', changes: [
       'Works on a tablet or a phone: the map has the whole screen, and Controls, Summary, Legend and Menu open as cards over it.',
       'Pinch to zoom and drag with two fingers; buttons and dropdowns are larger on a touch screen.',

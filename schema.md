@@ -9,7 +9,7 @@
 | `network.json` | what the elements are and how they connect | the exporter |
 | `drawing.json` | where everything is | the exporter, then a placement step |
 | `data.json` | the values of each study | the exporter |
-| `layout.json` | positions set by hand | you |
+| `layout.json` | positions set by hand | the page's edit mode (local server), or you |
 
 ## Ids
 
@@ -23,11 +23,15 @@
 ## network.json
 
 - `name`
-- `buses`: `id`, `name`, `kV` (rated, line-to-line).
-- `branches`: `id`, `kind` (`line` or `xfmr`), `from`, `to`.
-- `dcBuses`: `id`, `kV` (rated, per pole). `dcBranches`: `id`, `from`, `to`.
+- `buses`: `id`, `name`, `kV` (rated, line-to-line); optional, from sct's `acBus`: `island` (the AC island number), `type` (`slack`, `PV`, `PQ` or `isolated`),
+  `Vmin` and `Vmax` (limits in pu of `kV`), `area`.
+- `branches`: `id`, `kind` (`line` or `xfmr`), `from`, `to`; optional `rateA`, the long-term rating in MVA (0 = unlimited or not given; sct gives none to a transformer).
+  A line also has `Z1`, `Y1`, `Z0`, `Y0` (each `[re, im]`; ohm and S), and `z0Assumed` where the zero sequence is the positive (sct's fill). A transformer has
+  `Z`, `Y` (`[re, im]`, referred to the to bus), `tap`, `shift` (deg), `connFrom`, `connTo` and, where grounded through an impedance, `ZgFrom`, `ZgTo`.
+- `islands`: optional, `id` and `f0` (Hz) of each AC island.
+- `dcBuses`: `id`, `kV` (rated, per pole), `grid`. `dcBranches`: `id`, `from`, `to`, `R` (ohm), `L` (H), `C` (F).
 - `base`: `MVA`, the power base, and `reference`, a list of the bus ids that hold the angle. The conventions panel gives them.
-- `injections`: `id`, `kind` (`gen`, `load`, `shunt` or `conv`), `bus`, a shunt's `element` (`capacitor` or `reactor`), a converter's `dcbus`, and for a `gen` its `letters` (`G` or `SC`).
+- `injections`: `id`, `kind` (`gen`, `load`, `shunt` or `conv`), `bus`, a shunt's `element` (`capacitor` or `reactor`), a converter's `dcbus`, `Imax` (kA per phase), `dcMode` (`P`, `slack` or `droop`), `acMode` (`Q` or `Vac`) and `nsMode` (`blocked` or `NSI`), and for a `gen` its `letters` (`G` or `SC`).
 
 ## drawing.json
 
@@ -74,4 +78,5 @@ and for each field one number per id, to 5 significant figures. A group of one i
 ## layout.json
 
 The same shape as `drawing.json`, holding only what was moved: `buses` (`bar`, `label`), `branches` (`points`) and
-`injections` (`at` for a generator; `from`, `tip` for a load or shunt).
+`injections` (`at` for a generator; `from`, `tip` for a load or shunt; `path`, `box` for a converter), `dcBuses` (`bar`, `label`) and
+`dcBranches` (`points`).

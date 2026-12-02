@@ -1,13 +1,13 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file holds what is being looked at and everything around the diagram: controls, legend, details, zoom and pan.
-import { loadCases, loadCase, busNumber } from './data.js?v=cd1ff0b';
-import { draw, drawText, LEVEL } from './draw.js?v=cd1ff0b';
-import { encode, decode } from './persist.js?v=cd1ff0b';
-import { scaleFor, gradient, along } from './colours.js?v=cd1ff0b';
-import { buildReference } from './reference.js?v=cd1ff0b';
-import { valueTables } from './values.js?v=cd1ff0b';
-import { conventions } from './conventions.js?v=cd1ff0b';
-import { CHANGELOG } from './changelog.js?v=cd1ff0b';
+import { loadCases, loadCase, busNumber } from './data.js?v=f488460';
+import { draw, drawText, LEVEL, ISLAND } from './draw.js?v=f488460';
+import { encode, decode } from './persist.js?v=f488460';
+import { scaleFor, gradient, along } from './colours.js?v=f488460';
+import { buildReference } from './reference.js?v=f488460';
+import { valueTables } from './values.js?v=f488460';
+import { conventions } from './conventions.js?v=f488460';
+import { CHANGELOG } from './changelog.js?v=f488460';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
@@ -19,6 +19,7 @@ function update(patch) {
   if (!state.model) return;
   if (patch.set) buildNotes();       // a new study has its own conventions
   draw(svg, state, pick);
+  if (state.editing) editor.drawHandles(svg, state.scale);
   legend();
   details();
   where();
@@ -36,6 +37,7 @@ function where() {
 // ---- legend and details ----
 // clicking an element lists its values; a bus is also pinned, keeping its label on the diagram until clicked again
 function pick(selected) {
+  if (state.editing) return;       // a click in edit mode is for the handles
   if (state.model.isBus(selected) && !state.pinned.delete(selected)) state.pinned.add(selected);
   update({ selected });
 }
@@ -93,7 +95,7 @@ function details() {
   }
   host.replaceChildren();
   heading(host, model.nameOf(selected));
-  tablesOf(host, valueTables(set, selected));
+  tablesOf(host, [...valueTables(set, selected), ...model.facts(selected)]);
   // a bus that can be faulted, and is not the faulted one, has a button for the fault there, from a power flow too
   const type = $('faultType').value;
   if (model.faultBuses(type).includes(selected) && set.fault?.bus !== selected) {
@@ -110,6 +112,7 @@ function details() {
 // ---- the values of the element under the pointer ----
 function hover(e) {
   const tip = $('tip');
+  if (state.editing) { tip.hidden = true; return; }
   const id = e.buttons ? undefined : e.target.closest?.('[data-id]')?.dataset.id;     // not while dragging
   tip.hidden = !id;
   if (!id) return;
@@ -134,8 +137,9 @@ function legend() {
   host.replaceChildren();
   const names = members => members.map(f => f.split('.').pop()).join(', ');
   const rows = [];
-  if (busField === LEVEL) {
-    table(host, [...state.model.levels].map(([kV, colour]) => ['Level', `${kV} kV`, colour]));
+  if (busField === LEVEL || busField === ISLAND) {
+    table(host, busField === LEVEL ? [...state.model.levels].map(([kV, colour]) => ['Level', `${kV} kV`, colour])
+      : [...state.model.groups.values()].map(g => [g.label, g.detail, g.colour]));
     // the third cell is the swatch
     for (const cell of host.querySelectorAll('td.unit')) {
       cell.style.background = cell.textContent;
@@ -189,8 +193,8 @@ const DEFAULT_BRANCH = { powerflow: 'P', shortcircuit: 'I.max' };
 const DEFAULT_BUS = { powerflow: 'V+angle' };       // a study not listed starts on its first field
 let shown = null;           // the study the two boxes were filled for
 
-function showOptions(select, set, fields, wanted) {
-  const extra = select.id === 'busShow' ? [new Option('Voltage level', LEVEL)] : [];
+function showOptions(select, set, fields, wanted, model) {
+  const extra = select.id === 'busShow' ? [new Option('Voltage level', LEVEL), ...(model?.hasGroups ? [new Option('AC island and DC grid', ISLAND)] : [])] : [];
   select.replaceChildren(new Option('No display', ''), ...fields.map(f => new Option(set.fields[f].choice ?? set.fields[f].label, f)), ...extra);
   select.value = wanted;
 }
@@ -210,8 +214,8 @@ function readStudy(model) {
   }
   const same = kind === shown;          // another fault of the same study keeps what is shown
   const buses = model.busFields(set), first = buses.includes(DEFAULT_BUS[kind]) ? DEFAULT_BUS[kind] : buses[0];
-  showOptions($('busShow'), set, buses, same ? $('busShow').value : first);
-  showOptions($('branchShow'), set, model.branchFields(set), same ? $('branchShow').value : DEFAULT_BRANCH[kind] ?? '');
+  showOptions($('busShow'), set, buses, same ? $('busShow').value : first, model);
+  showOptions($('branchShow'), set, model.branchFields(set), same ? $('branchShow').value : DEFAULT_BRANCH[kind] ?? '', model);
   shown = kind;
   // only a study that gives its values in both pu and SI has a choice of units
   $('units').parentElement.hidden = !Object.values(set.fields).some(f => f.also);
@@ -287,6 +291,7 @@ const apply = () => {
   if (scale !== state.scale) {
     state.scale = scale;
     relabel();
+    if (state.editing) editor.drawHandles(svg, scale);
   }
   save();
 };
@@ -359,6 +364,12 @@ function pinchMove() {
   pinch = now;
 }
 svg.addEventListener('pointerdown', e => {
+  const handle = state.editing && e.target.closest?.('[data-handle]');
+  if (handle) {       // a handle is taken: edit mode moves what it holds, and the view stays
+    glides++;
+    editor.startDrag(handle, at(e));
+    return;
+  }
   glides++;
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   if (fingers.size === 2) {
@@ -393,7 +404,14 @@ svg.addEventListener('pointermove', e => {
   apply();
 });
 svg.addEventListener('click', e => { if (moved) e.stopPropagation(); }, true);     // a drag is not a click
-svg.addEventListener('dblclick', () => home(true));
+svg.addEventListener('dblclick', e => {
+  if (state.editing) {       // on a bend, takes it out; on a line, puts one there; on a handle, nothing; elsewhere, home
+    if (editor.doubleClick(e.target, at(e))) redrawEdit();
+    else if (!e.target.closest?.('[data-handle]')) home(true);
+    return;
+  }
+  home(true);
+});
 
 // a saved zoom: how far in from the opening view, about a centre; so it suits a window of another size
 function zoomTo([z, x, y]) {
@@ -423,6 +441,7 @@ function paint(theme, fade = false) {
 $('theme').addEventListener('click', () => paint(following(document.documentElement.dataset.theme), true));
 const kept = localStorage.getItem('netview.theme');
 paint(Object.hasOwn(THEMES, kept) ? kept : 'light');
+
 
 // ---- the address keeps what is being looked at, so a refresh comes back to it ----
 // written a moment after the last change: a drag or a wheel turn changes it many times, and opening a case passes through
@@ -534,6 +553,7 @@ const fail = e => { $('status').textContent = `Could not load: ${e.message}. Ser
 // "saved" is what the address held: each part is used only if this case has it, and otherwise the defaults stand
 async function openCase(id, saved = {}, glide = false) {
   const model = await loadCase(id);
+  if (state.editing) await setEditing(false, true);       // another case is not edited with this one's layout
   shown = null;
   const choose = (select, value) => {
     if (value !== undefined && [...select.options].some(o => o.value === value)) select.value = value;
