@@ -78,10 +78,13 @@ export function derive(set, network, nameOf) {
   set.summary?.sections.push(...networkSections(network, values, nameOf));
 }
 
+// a bus has voltage limits where the case gives them: a case with none has them blank or zero
+export const hasLimits = b => typeof b.Vmin === 'number' && b.Vmax > b.Vmin;
+
 // the summary's sections on the network's own limits and islands, where the network gives them
 function networkSections(network, values, nameOf) {
   const sections = [];
-  const judged = network.buses.filter(b => b.Vmin !== undefined && values[b.id]?.V !== undefined);
+  const judged = network.buses.filter(b => hasLimits(b) && values[b.id]?.V !== undefined);
   if (judged.length) {
     const outside = judged.map(b => [b, values[b.id].V]).filter(([b, v]) => v < b.Vmin - 1e-9 || v > b.Vmax + 1e-9)
       .sort((a, b) => Math.max(b[0].Vmin - b[1], b[1] - b[0].Vmax) - Math.max(a[0].Vmin - a[1], a[1] - a[0].Vmax));

@@ -5,7 +5,7 @@
 //     role is the CSS class; size and spot are keys of place.js; a line's value may carry arrow: { points, symbol, way }, way
 //     being the signed value that gives the direction. tier says how soon it is placed (0 always shown, 1 numbers, 2 bus
 //     values, 3 line values); weight, 0 to 1, orders a tier by how much the study's value stands out.
-import { busNumber } from './data.js?v=f488460';
+import { busNumber } from '../core/data.js?v=036d00b';
 
 // a stacked field writes its members one under another, each led by its name (a phase, or V0, V1, V2)
 const stacked = (model, set, id, members, units, plain) => members.map(f => `${plain ? '' : `${f.split('.').pop()} `}${model.label(set, id, f, units)}`);
@@ -62,14 +62,16 @@ export function labels({ model, set, busField, branchField, units, pinned, pinFi
   if (!branchField) return items;
   // a field with a direction is shown as a size, with an arrow for the way; nothing flowing has no arrow. "arrow" may
   // instead name the field whose sign gives the way.
-  const lineWeight = standing(set, [...(network.dcBranches ?? []), ...network.branches].map(b => b.id), branchField, false);
-  const sized = (id, { points, symbol }, lines, clear) => {
+  const converters = network.injections.filter(i => i.kind === 'conv');
+  const lineWeight = standing(set, [...(network.dcBranches ?? []), ...network.branches, ...converters].map(b => b.id), branchField, false);
+  // direction is 1, or -1 where a positive value runs against the route's order
+  const sized = (id, { points, symbol }, lines, clear, direction = 1, avoid) => {
     if (lines === undefined) return;      // nothing in the units asked for (a cable has its current in one only)
     const { arrow } = set.fields[branchField];
     let flow;
     if (arrow) {
       lines = lines.replace('-', '');
-      if (parseFloat(lines) !== 0) flow = { points, symbol, way: set.values[id][arrow === true ? branchField : arrow] };
+      if (parseFloat(lines) !== 0) flow = { points, symbol, way: direction * set.values[id][arrow === true ? branchField : arrow], avoid };
     }
     text('value', 'value', 'lineValue', lines, { points, clear, arrow: flow }, id === selected ? 0 : 3, lineWeight(id));
   };
@@ -84,6 +86,13 @@ export function labels({ model, set, busField, branchField, units, pinned, pinFi
     const lines = members ? stacked(model, set, b.id, members, units) : model.label(set, b.id, branchField, units);
     // a transformer's value also clears its symbol
     sized(b.id, drawing.branches[b.id], lines, symbol ? 6 : 4);
+  }
+  // a converter's lead runs from its AC bus to its DC bus, and its positive way is into the AC network, so against the route.
+  // A study that gives a converter no value of the chosen quantity (a level 1 fault has no direction for it) draws nothing.
+  for (const i of converters) {
+    if (set.fields[branchField].stack || set.values[i.id]?.[branchField] === undefined) continue;
+    const points = drawing.injections[i.id].path.replace(/[A-Za-z]/g, ' ').trim();
+    sized(i.id, { points }, model.label(set, i.id, branchField, units), 4, -1, drawing.injections[i.id].box);
   }
   return items;
 }

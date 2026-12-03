@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>netview</title>
-<link rel="stylesheet" href="netview.css?v=f488460">
+<link rel="stylesheet" href="netview.css?v=036d00b">
 </head>
 <body>
 <header>
   <h1>netview</h1>
   <span id="where"></span>
+  <nav id="tabs" aria-label="Page">
+    <button id="tabMap" type="button" aria-pressed="true" title="The diagram of the network">Map</button>
+    <button id="tabWaves" type="button" aria-pressed="false" title="The waveforms of the study, where it has them">Waveforms</button>
+  </nav>
   <span id="barStep" hidden>
     <button id="barPrev" type="button" title="The previous fault">‹</button>
     <button id="barNext" type="button" title="The next fault">›</button>
@@ -18,6 +22,7 @@
   <div id="controls">
   <label id="caseBox" hidden>Case <select id="case"></select></label>
   <label>Study <select id="kind"></select></label>
+  <label id="runBox" hidden>Run <select id="run"></select></label>
   <label id="faultTypeBox">Fault <select id="faultType"></select></label>
   <label id="faultBusBox">at <select id="faultBus"></select></label>
   <span id="faultStep" hidden>
@@ -46,6 +51,7 @@
   <div id="nosolution" role="alert" hidden>NO SOLUTION</div>
   <div id="tip" role="tooltip" hidden></div>
   <svg id="net" role="img" aria-label="Single-line diagram"></svg>
+  <section id="waves" hidden aria-label="Waveforms"></section>
   <div id="key">
     <div id="legend"></div>
   </div>
@@ -86,6 +92,6 @@
     <button id="chipMenu" type="button" aria-expanded="false">Menu</button>
   </nav>
 </main>
-<script type="module" src="js/main.js?v=f488460"></script>
+<script type="module" src="js/main.js?v=036d00b"></script>
 </body>
 </html>

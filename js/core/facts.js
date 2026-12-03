@@ -2,6 +2,8 @@
 // impedances, a transformer's tap and windings, a converter's modes and limit, a DC cable's R, L and C. Gives tables for the
 // selected-element panel, in the shape values.js does. Never touches the page.
 
+import { hasLimits } from './derived.js?v=036d00b';
+
 const NAME = 'name', NUMBER = 'number', UNIT = 'unit';
 
 const TYPES = { slack: 'Slack (angle reference)', PV: 'PV (voltage held)', PQ: 'PQ (load)', isolated: 'Isolated' };
@@ -24,7 +26,7 @@ export function factTables(network, element) {
       const f0 = network.islands?.find(i => i.id === bus.island)?.f0;
       rows.push(row('AC island', bus.island, f0 ? `${f0} Hz` : ''));
     }
-    if (bus.Vmin !== undefined && bus.Vmax !== undefined) rows.push(row('Voltage limits', `${bus.Vmin.toFixed(2)} to ${bus.Vmax.toFixed(2)}`, 'pu'));
+    if (hasLimits(bus)) rows.push(row('Voltage limits', `${bus.Vmin.toFixed(2)} to ${bus.Vmax.toFixed(2)}`, 'pu'));
     if (bus.area) rows.push(row('Area', bus.area));
   }
 

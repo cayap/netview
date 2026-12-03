@@ -39,7 +39,7 @@
 
 /* ---- font ---- */
 /* Departure Mono 1.500, SIL Open Font License (fonts/DepartureMono-LICENSE.txt) */
-@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=f488460') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=036d00b') format('woff2'); font-display: swap; }
 
 /* ---- page ---- */
 html, body { height: 100%; }
@@ -59,7 +59,7 @@ option { color: var(--ink); background: var(--paper); }      /* the opened list 
 
 /* ---- panels over the diagram ---- */
 /* the containers pass the pointer through to the diagram where there is no box */
-#info { position: absolute; left: 2vw; top: 4px; max-width: 400px; pointer-events: none;
+#info { position: absolute; left: 2vw; top: 4px; max-width: min(680px, 48vw); pointer-events: none;
   max-height: calc(100% - 230px); overflow-y: auto; scrollbar-width: thin; }       /* scrolls, rather than run under the legend */
 /* the summary, the selected element and the legend are each a box in the panel colour, so that the diagram behind them, however it is
    panned, does not run through the text; each is as wide as its own table, so that its rules are */
@@ -131,6 +131,11 @@ td.number { text-align: right; font-variant-numeric: tabular-nums; }
 td.head { text-align: right; opacity: 0.7; }       /* the a b c or 0 1 2 over a table of values */
 #info td.name { white-space: normal; }       /* a long name wraps, so that its numbers stay in the panel */
 #info table { min-width: 260px; }
+/* the panels at the left hold long names (the converter's loop quantities), so on a large screen they are wider and set smaller */
+@media (min-width: 901px) {
+  #status, #details { font-size: 12px; line-height: 1.4; }
+  #info table { min-width: 300px; }
+}
 #info td.unit { width: 3em; padding-right: 0; }
 .note { opacity: 0.75; }
 
@@ -154,7 +159,7 @@ td.head { text-align: right; opacity: 0.7; }       /* the a b c or 0 1 2 over a 
 .bar { stroke: var(--stroke, var(--level, var(--ink))); stroke-width: 6; transition: stroke 0.25s ease-out; }       /* draw.js starts a new colour from the old */
 .symbol { fill: var(--paper); stroke: var(--stroke, var(--ink)); stroke-width: 1.5; }
 .solid { fill: var(--stroke, var(--ink)); }
-.flow { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.flow { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: miter; }
 .hit { fill: none; stroke: transparent; stroke-width: 22; pointer-events: stroke; }   /* a wider target for the pointer */
 /* DC cables and buses are double lines (a broad stroke with the page drawn down its middle); converter leads are broken */
 .wire.dc { stroke-width: 5; }
@@ -164,6 +169,10 @@ td.head { text-align: right; opacity: 0.7; }       /* the a b c or 0 1 2 over a 
 
 /* ---- hover and selection ---- */
 .el { cursor: pointer; }
+/* a converter at its current limit is shaded in the accent colour, and one whose voltage clamp acts has a heavy outline */
+.symbol.slack, .el.limiting .symbol.slack, .el .symbol.slack { fill: none; }       /* the outer square of a DC slack converter lets the inner one show */
+.el.limiting .symbol { fill: color-mix(in srgb, var(--accent) 55%, var(--paper)); }
+.el.clamped .symbol { stroke: var(--accent); stroke-width: 3; }
 .el:hover { --stroke: var(--hover); }
 .el.on { --stroke: var(--accent); }
 .el:focus { outline: none; }
@@ -232,6 +241,38 @@ html.fading, html.fading * { transition: color 0.25s ease-out, background-color 
   #reference .rows { grid-template-columns: 1fr; }
 }
 
+/* ---- the two pages: map and waveforms ---- */
+#tabs { display: flex; gap: 20px; }
+#tabs button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; text-transform: uppercase; }
+#tabs button:hover, #tabs button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+#tabs button[aria-pressed="true"] { border-bottom-style: double; border-bottom-width: 3px; }
+/* the waveforms lie over the map, which stays where it is, hidden */
+body[data-tab="waves"] #net, body[data-tab="waves"] #key, body[data-tab="waves"] #info, body[data-tab="waves"] #tip,
+body[data-tab="waves"] #nosolution { visibility: hidden; }
+body[data-tab="waves"] #actions, body[data-tab="waves"] #chips { z-index: 3; }
+#waves { position: absolute; inset: 0; overflow: auto; z-index: 2; background: var(--paper); padding: 4px 2vw 60px; }
+#waves h2 { margin: 18px 0 4px; font: inherit; text-transform: uppercase; border-bottom: 1px dashed currentColor; }
+#waves h2.title { margin-top: 4px; }
+#waves h2.pick { cursor: pointer; }
+#waves h2.pick:hover { color: var(--accent); }
+#waves .wgroup.selected h2 { color: var(--accent); border-bottom-style: solid; }
+#waves .wsum { color: var(--value); margin-bottom: 6px; }
+#waves .empty { margin-top: 24px; }
+#waves .charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+#waves .chart { background: var(--panel); padding: 6px 10px 8px; min-width: 0; }
+#waves .chart h3 { margin: 0 0 2px; font: inherit; text-transform: uppercase; opacity: 0.8; }
+#waves svg { display: block; width: 100%; height: auto; }
+#waves text { fill: var(--ink); font: 10px 'Departure Mono', monospace; }
+#waves .grid { stroke: var(--edge); stroke-opacity: 0.35; stroke-width: 1; }
+#waves .frame { fill: none; stroke: var(--edge); stroke-width: 1; }
+#waves .line { fill: none; stroke-width: 1.8; }
+#waves .limit { fill: none; stroke-width: 1.2; stroke-dasharray: 5 4; }
+#waves .ref { fill: none; stroke-width: 1.5; }
+#waves .note { margin: 4px 0 0; font-size: 11px; line-height: 1.35; opacity: 0.75; }
+#waves .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; }
+#waves .key i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+#waves .key i.dash { border-top-style: dashed; }
+
 /* ---- fault mark ---- */
 /* the fault mark pulses a few times, then rests: the rings fade out and stay gone, the dot stays lit */
 .blip { fill: var(--accent); animation: blink 0.9s steps(1) 6; }
@@ -246,3 +287,20 @@ html.fading, html.fading * { transition: color 0.25s ease-out, background-color 
   .ring:nth-child(2) { transform: scale(0.65); }
   .ring:nth-child(3) { transform: scale(0.35); }
 }
+#waves .wbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0; }
+#waves .wbar input { width: 7ch; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--edge); }
+#waves .wbar .wsum { margin: 0; }
+#waves .band { fill-opacity: 0.25; stroke-width: 1; }
+#waves .note { margin: 2px 0 0; opacity: 0.7; }
+#waves .wbar button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
+#waves .wbar button[aria-pressed="true"] { color: var(--accent); border-bottom-width: 3px; }
+#waves .wbar button:disabled { opacity: 0.4; cursor: default; }
+.sparks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 6px 0 2px; }
+.sparks .spark { min-width: 0; }
+#details .spark { pointer-events: auto; cursor: pointer; }
+#details .spark:hover .cap { color: var(--accent); }
+.sparks .cap { display: block; font-size: 0.8em; opacity: 0.8; line-height: 1.15; min-height: 2.3em; }
+.sparks svg { display: block; width: 100%; height: auto; background: var(--panel); }
+.sparks .line { fill: none; stroke-width: 1.2; }
+.sparks .band { fill-opacity: 0.25; stroke-width: 1; }
+#tip .sparks { grid-template-columns: repeat(2, 170px); }

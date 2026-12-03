@@ -4,6 +4,21 @@
 
 export const CHANGELOG = [
   {
+    version: '0.7', date: '3 Dec 2026', changes: [
+      'A new study, Short circuit, time grid: a fault solved with the time-grid controller on every converter, beside the level 1 study of the same fault. The card of a converter shows how close its loop outputs come to their limits, against what level 1 tests, and whether the voltage clamp acts.',
+      'The study "Short circuit" is now called Short circuit, level 1. Links to it keep working.',
+      'A page of waveforms beside the map, for studies that have them: the controller of each converter over one period, level 1 alongside.',
+      'A Waveforms button on the card of a bus or converter opens the page on that element and what is connected to it (a bus has its own voltage and its converters); the page can also show every element, and the address keeps the choice.',
+      'Small previews of the waveforms of an element, in its tooltip and its card; a click on one opens the page.',
+      'Every chart on the page of waveforms has a key for its lines.',
+      'Under Voltage level, DC buses and cables take the colour of their DC voltage (per pole), and the legend lists the DC levels and each DC grid with its size and the converter that holds its voltage.',
+      'An arrow on the lead of a converter for the way its active power runs, in the power flow and the time-grid study: toward the AC bus when it feeds the network, toward the DC bus when it takes power from it. A level 1 fault has them where a time-grid run of the same fault gave level 1 its direction.',
+      'The arrows on lines, cables and converter leads are about twice as large.',
+      'A converter that holds the DC voltage of its grid (the DC slack) has a second square round its symbol, listed in the symbols.',
+      'Converters are shaded where their current limiter acts (in a level 1 fault, where their current is at 99 % of the limit or more) and outlined where their voltage clamp acts.',
+    ],
+  },
+  {
     version: '0.6', date: '2 Dec 2026', changes: [
       'More of the network in the selected element\'s card: a bus\'s type, AC island, voltage limits and area; a line\'s series and shunt impedance, zero sequence marked where it is assumed; a transformer\'s tap, phase shift, windings and neutral grounding; a converter\'s control modes and current limit; a DC cable\'s resistance, inductance and capacitance.',
       'A fault shows a converter\'s current as a share of its limit.',

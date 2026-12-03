@@ -2,6 +2,8 @@
 // stop and the next, and the end colours beyond the first and last. The colours are the theme's CSS variables (netview.css),
 // so the diagram and the legend change with it. Never touches the page.
 
+import { study } from '../core/studies.js?v=036d00b';
+
 const RAMP = [0, 1, 2, 3, 4].map(k => `var(--ramp-${k})`);
 
 // A power flow voltage in pu is judged against its limits: reddish below 0.9, yellow at 0.9 going into green by 1.0, green to
@@ -17,11 +19,11 @@ const POWER_FLOW_VOLTAGE = {
 // the scale for a bus field: a power flow's voltage has its own; any other runs its range (the field's own, or the study's
 // standard or lowest to highest, as model.range says) over the theme's five ramp colours. "note" says what the scale means.
 export function scaleFor(model, set, field) {
-  if (set.kind === 'powerflow' && set.fields[field].unit === 'pu' && !set.fields[field].range) {
+  if (study(set.kind).limitsScale && set.fields[field].unit === 'pu' && !set.fields[field].range) {
     return { ...POWER_FLOW_VOLTAGE, low: POWER_FLOW_VOLTAGE.stops[0][0], high: POWER_FLOW_VOLTAGE.stops.at(-1)[0] };
   }
   const [low, high] = model.range(set, field);
-  const fixed = set.fields[field].range || (set.fields[field].unit === 'pu' && set.kind === 'shortcircuit');
+  const fixed = set.fields[field].range || (set.fields[field].unit === 'pu' && study(set.kind).fault);
   const note = set.fields[field].note ?? (fixed ? 'Fixed scale; beyond it, the end colour' : "This study's lowest to highest");
   return { stops: RAMP.map((colour, k) => [low + (high - low) * k / 4, colour]), low, high, note };
 }

@@ -4,10 +4,12 @@
 //
 //   #case=ieee30&study=shortcircuit&fault=3LG&at=bus12&bus=V&branch=I.max&units=pu&pin=bus5,bus12&sel=bus5&zoom=2.5,310,220
 //
+// tab is the page, map (left out) or waves.
+//
 // zoom is how far in from the opening view, then the centre in drawing units; it holds up when the window is another size.
 
 // the fields in the order they are written
-const TEXT = ['case', 'study', 'fault', 'at', 'order', 'bus', 'branch', 'units', 'sel'];
+const TEXT = ['case', 'study', 'run', 'fault', 'at', 'order', 'bus', 'branch', 'units', 'sel', 'tab', 'scope'];
 
 // state: the same names, with pin a list and zoom [z, x, y]; a field that is undefined is left out
 export function encode(state) {

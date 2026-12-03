@@ -1,12 +1,17 @@
 // Draws the whole diagram for what is being looked at: the network, its colours, the labels and the fault, bottom to
 // top. Everything is redrawn on any change, which is quick enough for networks of this size. What the text says is
 // labels.js and where it goes is place.js; this file writes it.
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=f488460';
-import { labels, faultCurrent } from './labels.js?v=f488460';
-import { scaleFor, colourAt } from './colours.js?v=f488460';
-import { place, faultSpot } from './place.js?v=f488460';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=036d00b';
+import { labels, faultCurrent } from './labels.js?v=036d00b';
+import { scaleFor, colourAt } from './colours.js?v=036d00b';
+import { place, faultSpot } from './place.js?v=036d00b';
 
 const INJECTIONS = { gen, load, shunt, conv };
+// A converter at its current limit: the time-grid study says so (limiter 1); a level 1 fault gives its current as a share of the
+// limit (loading), where 99 % or more is at it. A converter's voltage clamp is only in the time-grid study.
+export const AT_LIMIT = 99;
+export const limiting = x => x?.limiter === 1 || (x?.limiter === undefined && x?.loading >= AT_LIMIT);
+export const clamped = x => x?.clamp === 1;
 // the bus choice that colours by rated voltage in place of a study's values
 export const LEVEL = '@level';
 export const ISLAND = '@island';       // the same, by AC island and DC grid
@@ -46,6 +51,7 @@ function drawNetwork(group, state, pick, previous, fades) {
   for (const b of network.dcBranches ?? []) {
     const g = element(b.id);
     dcBranch(g, drawing.dcBranches[b.id]);
+    if (state.busField === LEVEL) g.querySelector('.wire').style.setProperty('--level', model.dcLevelColour(b.id));
     if (state.busField === ISLAND) g.querySelector('.wire').style.setProperty('--level', model.groupColour(b.id));
   }
   for (const b of network.branches) {
@@ -57,7 +63,16 @@ function drawNetwork(group, state, pick, previous, fades) {
     if (state.busField === LEVEL && b.kind === 'line') g.querySelector('.wire').style.setProperty('--level', model.levelColour(b.from));
     if (state.busField === ISLAND) g.querySelector('.wire').style.setProperty('--level', model.groupColour(b.id));
   }
-  for (const i of network.injections) INJECTIONS[i.kind](element(i.id), { ...i, ...drawing.injections[i.id] });
+  for (const i of network.injections) {
+    const g = element(i.id);
+    INJECTIONS[i.kind](g, { ...i, ...drawing.injections[i.id] });
+    // a converter is shaded where its current limiter acts, and outlined where its voltage clamp does
+    if (i.kind === 'conv' && !state.set.failed) {
+      const x = state.set.values?.[i.id];
+      if (limiting(x)) g.classList.add('limiting');
+      if (clamped(x)) g.classList.add('clamped');
+    }
+  }
   const colours = new Map();
   for (const b of network.buses) {
     const g = element(b.id);
@@ -74,6 +89,7 @@ function drawNetwork(group, state, pick, previous, fades) {
   for (const b of network.dcBuses ?? []) {
     const g = element(b.id);
     dcBus(g, drawing.dcBuses[b.id]);
+    if (state.busField === LEVEL) g.querySelector('.bar').style.setProperty('--level', model.dcLevelColour(b.id));
     if (state.busField === ISLAND) g.querySelector('.bar').style.setProperty('--level', model.groupColour(b.id));
   }
   return colours;

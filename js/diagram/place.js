@@ -46,9 +46,30 @@ function lineSpot(points, gap) {
   return { x: x + gap, y, anchor: 'start', baseline: 'central' };
 }
 
+// A converter's arrow stands clear of the converter symbol, which is drawn at the middle of its lead: it goes at the point of the
+// route about CLEAR units from the symbol's centre, pointing the way the route runs there (or against it for a negative way).
+const CLEAR = 22;
+function clearSpot({ points, way, avoid: [bx, by] }) {
+  const p = points.trim().split(/\s+/).map(q => q.split(',').map(Number));
+  let best;
+  for (let k = 1; k < p.length; k++) {
+    const [a, b] = [p[k - 1], p[k]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len === 0) continue;
+    for (let s = 0, n = Math.ceil(len / 2); s <= n; s++) {
+      const x = a[0] + (b[0] - a[0]) * s / n, y = a[1] + (b[1] - a[1]) * s / n;
+      const score = Math.abs(Math.hypot(x - bx, y - by) - CLEAR);
+      if (!best || score < best.score) best = { score, at: [x, y], u: [(b[0] - a[0]) / len, (b[1] - a[1]) / len] };
+    }
+  }
+  const sign = Math.sign(way);
+  return { at: best.at, dir: [sign * best.u[0], sign * best.u[1]] };
+}
+
 // an arrow on the same stretch, pointing the way a positive value flows, or the other way for a negative one; a
 // transformer's stands clear of its symbol
-function arrowSpot({ points, symbol, way }) {
+export function arrowSpot(arrow) {
+  if (arrow.avoid) return clearSpot(arrow);
+  const { points, symbol, way } = arrow;
   const [[x1, y1], [x2, y2]] = longest(points);
   const t = symbol ? 0.82 : 0.5, size = Math.hypot(x2 - x1, y2 - y1), sign = Math.sign(way);
   return { at: [x1 + t * (x2 - x1), y1 + t * (y2 - y1)], dir: [sign * (x2 - x1) / size, sign * (y2 - y1) / size] };

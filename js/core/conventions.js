@@ -3,6 +3,8 @@
 // Sections of lines for the conventions panel, with what comes from the case (its base, its voltage levels, its reference bus,
 // its fault) filled in. Never touches the page.
 
+import { study } from './studies.js?v=036d00b';
+
 // "132, 33 and 11"
 const list = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
@@ -17,12 +19,13 @@ export function conventions(network, set, powerFlow) {
   const voltageBase = `pu is on each bus's rated line-to-neutral voltage, its rated kV ÷ √3. Rated here: ${list(levels)} kV.`;
   const way = "Positive flow runs from a branch's first bus to its second (Line 1-2: bus 1 to bus 2).";
 
-  if (set.kind === 'shortcircuit') {
+  const kind = study(set.kind);
+  if (kind.conventions === 'fault') {
     const { type, bus } = set.fault;
     return [
       { title: 'The fault', lines: [
         `${FAULTS[type] ?? type}, at bus ${bus.replace(/^bus/, '')}.`,
-        'Values are from the locked quasi-static phasor model, during the fault, rms.',
+        kind.faultText,
         "The machine reactance and zero sequence assumed are in the study's notes.",
       ] },
       { title: 'Voltage', lines: [
@@ -38,6 +41,22 @@ export function conventions(network, set, powerFlow) {
         'Infeed is the current each branch feeds into the faulted bus.',
         'A line is as wide as the branch current shown is large.',
         `${way} The arrow shows the way the fault current flows; the number is its size.`,
+      ] },
+    ];
+  }
+
+  if (kind.conventions === 'pscad') {
+    const references = (base.reference ?? []).map(id => `bus ${id.replace(/^bus/, '')}`);
+    return [
+      { title: 'PSCAD run', lines: [
+        `The run is ${set.scenario === 'fault' ? 'a fault run: values are over the end of the fault' : 'a power flow run: values are settled values'}, averaged over the last 100 ms (6 cycles at 60 Hz).`,
+        'Bus voltage and angle are the phase A phasor at the bus. Angles are in degrees, from ' + (references.length ? list(references) : 'the reference bus') + '.',
+        voltageBase,
+        'P and Q are the converter controller\'s, referred to its bus, in MW and MVAr; positive is into the AC network.',
+        ...(dc ? ['DC voltage is per pole, to ground.'] : []),
+      ] },
+      { title: 'Waveforms', lines: [
+        'Voltages are phase to neutral, peak, in kV; currents are in kA, a, b and c. Bands show the lowest and highest value in each bin; zoom to a second or less for the samples.',
       ] },
     ];
   }

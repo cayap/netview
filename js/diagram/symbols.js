@@ -35,10 +35,12 @@ export function dcBranch(g, { points }) {
 }
 
 // a converter: its broken lead from the AC bus to the DC bus, and a square cut by a diagonal, ~ on the AC half and = on
-// the DC half
-export function conv(g, { path, box: [x, y] }) {
+// the DC half. The converter that holds the DC voltage of its grid (dcMode "slack") has a second square round the first, as a
+// synchronous condenser has a second circle.
+export function conv(g, { path, box: [x, y], dcMode }) {
   node('path', g, { class: 'hit', d: path });
   node('path', g, { class: 'wire lead', d: path });
+  if (dcMode === 'slack') node('rect', g, { class: 'symbol slack', x: x - 11, y: y - 11, width: 22, height: 22 });
   node('rect', g, { class: 'symbol', x: x - 8, y: y - 8, width: 16, height: 16 });
   node('path', g, { class: 'wire', d: `M${x - 8},${y + 8} L${x + 8},${y - 8}` });
   node('path', g, { class: 'wire', d: `M${x - 6},${y - 3.5} q1.5,-2.5 3,0 t3,0` });
@@ -81,9 +83,10 @@ export function shunt(g, { from: [x, y], tip, element }) {
   node('path', own, { class: 'wire', d: `M${x - 6},${earth} h12 M${x - 4},${earth + 4.5} h8 M${x - 2},${earth + 9} h4` });
 }
 
-// an open chevron on a line at (x, y), pointing along the unit vector (ux, uy)
+// an open chevron on a line at (x, y), pointing along the unit vector (ux, uy); ARROW times its first size, which was easy to miss
+const ARROW = 1.9;
 export function flow(g, [x, y], [ux, uy]) {
-  const point = (along, across) => `${x + along * ux - across * uy},${y + along * uy + across * ux}`;
+  const point = (along, across) => `${x + along * ARROW * ux - across * ARROW * uy},${y + along * ARROW * uy + across * ARROW * ux}`;
   node('polyline', g, { class: 'flow', points: `${point(-2, 3)} ${point(2, 0)} ${point(-2, -3)}` });
 }
 

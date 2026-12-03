@@ -1,19 +1,17 @@
 // Loads a case and answers questions about it. Never touches the page.
-import { derive, deriveFault } from './derived.js?v=f488460';
-import { factTables } from './facts.js?v=f488460';
+import { derive, deriveFault } from './derived.js?v=036d00b';
+import { factTables } from './facts.js?v=036d00b';
+import { study, isFaultKind } from './studies.js?v=036d00b';
 
 async function load(file) {
-  const r = await fetch(`${file}?v=f488460`);
+  const r = await fetch(`${file}?v=036d00b`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return r.json();
 }
 
-export const loadCases = () => load('data/cases.json');
+let casesList;
+export const loadCases = () => (casesList ??= load('data/cases.json'));
 export const busNumber = id => id.replace(/^bus/, '');
-
-// the colour range of bus voltages in pu in a fault: zero to nominal, where a sag is what to see (a power flow's voltage has a
-// scale of its own, in colours.js)
-const STANDARD_RANGE = { shortcircuit: [0, 1] };
 
 // A set is stored as columns, naming each quantity once (see schema.md); this gives values[element][field]. A group of
 // one element may hold plain numbers in place of lists.
@@ -22,12 +20,12 @@ function expand(set) {
   set.values = {};
   for (const { ids, fields } of [set.columns].flat()) {
     ids.forEach((element, k) => {
-      set.values[element] = Object.fromEntries(Object.entries(fields).map(([name, list]) => [name, [list].flat()[k]]));
+      set.values[element] = { ...set.values[element], ...Object.fromEntries(Object.entries(fields).map(([name, list]) => [name, [list].flat()[k]])) };
     });
   }
   // a power flow also offers voltage and angle together, coloured by the voltage; "plain" lines need no names, as their
   // units tell them apart, and its members stay choices of their own
-  if (set.kind === 'powerflow' && set.fields.V && set.fields.angle) {
+  if (study(set.kind).voltageAngle && set.fields.V && set.fields.angle) {
     const { label, unit, digits } = set.fields.V;
     set.fields['V+angle'] = { label, unit, digits, choice: 'Voltage and angle', stack: ['V', 'angle'], plain: true };
     for (const values of Object.values(set.values)) {
@@ -42,9 +40,13 @@ export async function loadCase(id) {
   const byId = list => new Map(list.map(e => [e.id, e]));
   const buses = byId(network.buses), branches = byId(network.branches), injections = byId(network.injections);
   const dcBuses = byId(network.dcBuses ?? []), dcBranches = byId(network.dcBranches ?? []);
-  const { sets } = data;
+  // PSCAD runs are listed in a file of their own, which a released site does not have
+  // (a case says in cases.json whether it has any, so that a case without does not ask for a file that is not there)
+  const entry = (await loadCases()).find(c => c.id === id);
+  const runs = entry?.pscad ? await load(`data/${id}/pscad/runs.json`).catch(() => ({ sets: [] })) : { sets: [] };
+  const sets = [...data.sets, ...runs.sets];
   for (const set of sets) expand(set);
-  for (const set of sets) if (set.kind === 'powerflow') derive(set, network, nameOf);
+  for (const set of sets) if (study(set.kind).derive) derive(set, network, nameOf);
   const faults = sets.filter(s => s.fault && !s.failed);      // a fault with no solution is not offered
 
   function nameOf(element) {
@@ -81,12 +83,28 @@ export async function loadCase(id) {
   // fields offered only through another: its other form ("also"), or one line of its stack
   const seconds = set => new Set(Object.values(set.fields).flatMap(f => [f.also, ...(f.plain ? [] : f.stack ?? [])]));
 
-  // a fault's values are in its own file, fetched the first time it is looked at
+  // a fault's values are in its own file, fetched the first time it is looked at; a file that "extends" another (a time-grid
+  // fault extends the level 1 one) has that file's fields and values as well as its own
   const fetchSet = async set => {
     if (set.file && !set.values) {
-      expand(Object.assign(set, await load(`data/${id}/${set.file}`)));
+      const own = await load(`data/${id}/${set.file}`);
+      if (own.extends) {
+        const base = await load(`data/${id}/${own.extends}`);
+        own.fields = { ...base.fields, ...own.fields };
+        own.columns = [base.columns, own.columns].filter(Boolean).flat();
+        own.summary ??= base.summary;
+      }
+      expand(Object.assign(set, own));
       deriveFault(set, network);
     }
+  };
+  // a PSCAD run's waveforms of one element at the plot step, fetched the first time they are asked for
+  const details = new Map();
+  const fetchDetail = (set, element) => {
+    const file = set.detail?.[element];
+    if (!file) return Promise.resolve(null);
+    if (!details.has(file)) details.set(file, load(`data/${id}/${file}`).catch(() => null));
+    return details.get(file);
   };
 
   // the rated voltages, highest first, each with its colour
@@ -112,32 +130,50 @@ export async function loadCase(id) {
   };
   const groupColour = element => groups.get(groupOf(element))?.colour;
 
+  // the DC voltage levels (per pole), highest first, with colours that follow the AC levels' in the palette; a DC bus or cable
+  // takes its level's colour. And, for the legend, each DC grid: its size and the converter that holds its voltage.
+  const dcLevels = new Map([...new Set((network.dcBuses ?? []).map(b => b.kV))].sort((a, b) => b - a)
+    .map((kV, k) => [kV, PALETTE[(levels.size + k) % PALETTE.length]]));
+  const dcLevelColour = element => dcLevels.get((dcBuses.get(element) ?? dcBuses.get(dcBranches.get(element)?.from))?.kV);
+  const dcGrids = gridIds.map(grid => {
+    const members = new Set((network.dcBuses ?? []).filter(b => b.grid === grid).map(b => b.id));
+    const converters = network.injections.filter(i => i.kind === 'conv' && members.has(i.dcbus));
+    const slack = converters.find(i => i.dcMode === 'slack');
+    return {
+      grid, buses: members.size, cables: (network.dcBranches ?? []).filter(c => members.has(c.from)).length, converters: converters.length,
+      slack: slack ? busNumber(slack.bus) : undefined,
+    };
+  });
+
   return {
-    levels, levelColour, groups, groupColour, hasGroups: islandIds.length > 1 || gridIds.length > 0,
+    levels, levelColour, dcLevels, dcLevelColour, dcGrids, groups, groupColour, hasGroups: islandIds.length > 1 || gridIds.length > 0,
     isBus: element => buses.has(element) || dcBuses.has(element),
     has: element => [buses, branches, injections, dcBuses, dcBranches].some(m => m.has(element)),
-    network, drawing, nameOf, facts: element => factTables(network, element), fetchSet, texts, label, shownField, seconds,
+    network, drawing, nameOf, facts: element => factTables(network, element), fetchSet, fetchDetail, texts, label, shownField, seconds,
     // the values at the two ends of the colour scale: the field's own "range" if it has one; else, for a bus voltage in pu, the
     // standard range of its kind of study, so that a colour means the same in every study; else the lowest and highest value
     range(set, field) {
       const { range, unit } = set.fields[field];
       if (range) return range;
-      if (unit === 'pu' && STANDARD_RANGE[set.kind]) return STANDARD_RANGE[set.kind];
+      if (unit === 'pu' && study(set.kind).standardRange) return study(set.kind).standardRange;
       const values = network.buses.map(b => set.values[b.id]?.[field]).filter(v => v !== undefined);
       return [Math.min(...values), Math.max(...values)];
     },
     kinds: [...new Set(sets.filter(s => !s.failed).map(s => s.kind))],
-    faultTypes: [...new Set(faults.map(s => s.fault.type))],
-    // the buses with a solution for this type of fault, by bus number or, as "severity", the largest fault current first
-    faultBuses: (type, order = 'bus') => {
-      const same = faults.filter(s => s.fault.type === type);
+    faultTypes: (kind = 'shortcircuit') => [...new Set(faults.filter(s => s.kind === kind).map(s => s.fault.type))],
+    // the buses with a solution for this type of fault in this kind of study, by bus number or, as "severity", the largest fault
+    // current first
+    faultBuses: (kind, type, order = 'bus') => {
+      const same = faults.filter(s => s.kind === kind && s.fault.type === type);
       if (order === 'severity') same.sort((a, b) => (b.current ?? 0) - (a.current ?? 0));
       return [...new Set(same.map(s => s.fault.bus))];
     },
     // a fault's largest phase current in kA, or undefined where the data does not give it
-    faultCurrent: (type, bus) => faults.find(s => s.fault.type === type && s.fault.bus === bus)?.current,
-    setFor: ({ kind, faultType, faultBus }) => sets.find(s => s.kind === kind &&
-      (kind !== 'shortcircuit' || (s.fault.type === faultType && s.fault.bus === faultBus))),
+    faultCurrent: (kind, type, bus) => faults.find(s => s.kind === kind && s.fault.type === type && s.fault.bus === bus)?.current,
+    setFor: ({ kind, faultType, faultBus, run }) => sets.find(s => s.kind === kind &&
+      (!isFaultKind(kind) || (s.fault.type === faultType && s.fault.bus === faultBus)) && (!study(kind).runs || !run || s.run === run)),
+    // the PSCAD runs of the case
+    runs: kind => sets.filter(s => s.kind === kind && study(kind).runs),       // the runs of a kind of study of runs
     // the fields every bus, or every branch, has in a set; a branch's "to" end is left to the details line
     busFields: set => Object.keys(set.fields).filter(f => !seconds(set).has(f) && network.buses.every(b => set.values[b.id]?.[f] !== undefined)),
     branchFields: set => Object.keys(set.fields).filter(f => !seconds(set).has(f) && !/\.to\b|^Ito/.test(f) &&

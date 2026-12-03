@@ -10,6 +10,8 @@
 | `drawing.json` | where everything is | the exporter, then a placement step |
 | `data.json` | the values of each study | the exporter |
 | `layout.json` | positions set by hand | the page's edit mode (local server), or you |
+| `faults/*.tg.json` | time-grid fault sets | `tools/importTimeGrid.mjs` |
+| `pscad/runs.json`, `pscad/<run>.json`, `pscad/<run>/<id>.json` | PSCAD runs, local only | `tools/importPscad.py` |
 
 ## Ids
 
@@ -74,6 +76,55 @@ and for each field one number per id, to 5 significant figures. A group of one i
   lowest to its highest value.
 - A field every bus has can be chosen for buses; one every branch has, for branches. Names containing `.to` or starting
   `Ito` (the far end) are listed on click only.
+
+## Time-grid sets
+
+A set with `"kind": "timegrid"` is a fault solved with sct's time-grid controller on every converter. It has a `fault` as a
+level 1 fault does, and the study box offers it as "Short circuit, time grid" with its own list of faults.
+`tools/importTimeGrid.mjs` writes it from the results files of `_sim/sct/examples/timeGridStudy.m`
+([format](../sct/docs/timeGridResults.md)).
+
+- `extends`: the level 1 file of the same fault. The viewer loads both and uses the fields and values of the two, so the
+  bus voltages and branch currents are not stored twice (the network is solved as fundamental phasors in both, so they agree
+  where the controller does not clamp); this set's own `summary` replaces the other's.
+- `fields`, `columns`: the converters' quantities (peak loop output over its limit, what level 1 tests, clamp and limiter flags, the
+  difference of the outer integrators from level 1, the PLL angle offset), as for any set.
+- `t`, `series`: the waveforms of one period, for the page of waveforms. `t` is the time in ms; `series` is `{ <element id>:
+  { <series name>: { title, unit, signals: [ { label, values, ref } ] } } }`, as in the results file; a signal with `ref: true`
+  is level 1's.
+- `status`: `"converged"`. A run that did not converge is not offered.
+- A converter has `I.max` (its largest phase current into the AC bus) and `I.way` (its positive-sequence active current, positive when it feeds the AC
+  network). They make an arrow on its lead where the branches show a current: the lead runs from the AC bus to the DC bus, and the arrow points
+  from the DC bus to the AC bus for a positive way. In a power flow a converter's `P` does the same (it is into the AC network).
+  A level 1 fault file has no direction of its own; where a time-grid run of the same fault exists, `importTimeGrid.mjs` adds the same two
+  fields to the level 1 file, with the sign of level 1's own active-current reference (a column marked `"from": "importTimeGrid"`). A level 1
+  fault with no run has no arrows on its converters.
+
+## Waveforms of an element
+
+Any set may carry `series` for any element id (bus, branch, generator or converter, DC bus or cable), as the time-grid and PSCAD sets do.
+The series of a bus also count for what is connected to it (the injections at it and the branches touching it; for a DC bus, its
+converters and cables), and the group `fault` of a time-grid set belongs to the faulted bus. The element's card has a Waveforms button
+where there are any, which opens the Waveforms page on that element and what is connected to it (`js/core/attach.js`); the page can also
+show every element. A branch's series are for the branch as a whole, until a set gives the two ends (none does yet).
+
+## PSCAD runs
+
+A set with `"kind": "pscad"` is a run of the PSCAD model of the case. `pscad/runs.json` is `{ "sets": [ { name, kind, scenario, run, file } ] }`,
+read in addition to `data.json` (a case without it has no PSCAD study; the release has none). The study box offers it as "PSCAD run",
+with a Run box for the run.
+
+- `scenario`: `powerflow`, or `fault` where the run's project holds a fault (untested: no fault run has been imported).
+- `fields`, `columns`, `summary`: as a power flow, so the map shows them as it does: bus `V`, `angle`, `V.kV`; a converter's `P` and `Q`
+  (the controller's, referred to the bus); a DC bus's `Vdc`. They are means over the last 100 ms of the run, or of the fault.
+- `series`: `{ <element id>: { <name>: { title, unit, bin, t0, t1, ac, signals: [ { label, min, max } ] } } }`. Bin k covers `t0 + k * bin`
+  to `t0 + (k + 1) * bin` (s) and holds the lowest and highest value in it. A 60 Hz quantity has bins of 50 ms (three cycles, so a bin
+  holds the amplitude); a slow one (DC voltage, P, Q, PLL) of 6 ms. `ac` marks the 60 Hz kind, which the page draws over a long window as
+  its peak amplitude in each bin (half the range), a line for each phase; a slow one is drawn as a band.
+- `detail`: `{ <element id>: "pscad/<run>/<id>.json" }`, the same signals at the plot step, `{ t0, dt, series: { <name>: { signals:
+  [ { label, values } ] } } }`. The page fetches one when a window of a second or less is shown and the element comes into view.
+- Elements: each bus (`v`), each converter (`v_corner`, `i_line`, `i_conv`, `vdc`, `pq`, `pll`). Voltages are phase to neutral, peak, in kV;
+  currents in kA.
 
 ## layout.json
 
