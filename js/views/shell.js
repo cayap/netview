@@ -5,17 +5,16 @@
 //   small   the media query for a small screen (netview.css, "small screens")
 //   notes   the panels (views/notes.js): a door puts them away
 //   home    returns the view to the whole diagram (diagram/viewport.js)
-import { studyName, isFaultKind } from '../core/studies.js?v=036d00b';
-import { busNumber } from '../core/data.js?v=036d00b';
-import { calm } from '../core/motion.js?v=036d00b';
+import { studyName, isFaultKind } from '../core/studies.js?v=82916d3';
+import { busNumber } from '../core/data.js?v=82916d3';
+import { calm } from '../core/motion.js?v=82916d3';
 
 const $ = id => document.getElementById(id);
 
 export function mountShell({ svg, state, small, notes, home }) {
   // ---- theme: only the colours in netview.css change, so nothing is redrawn, and they fade; the choice is remembered ----
-  // the themes the button goes round, in order. netview.css still holds "gruvbox" and "rosepine"; to bring them back, add
-  // gruvbox: 'Gruvbox light' and rosepine: 'Rosé Pine' here. A saved choice not listed falls back to light.
-  const THEMES = { light: 'light', green: 'retro green' };
+  // the themes the button goes round, in order. A saved choice not listed falls back to light.
+  const THEMES = { light: 'light', green: 'retro green', gruvbox: 'Gruvbox light', gruvboxdark: 'Gruvbox dark', rosepine: 'Rosé Pine', rosepinedawn: 'Rosé Pine Dawn' };
   const following = theme => Object.keys(THEMES)[(Object.keys(THEMES).indexOf(theme) + 1) % Object.keys(THEMES).length];
   let fading;
   function paint(theme, fade = false) {

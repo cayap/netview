@@ -5,10 +5,10 @@
 //     role is the CSS class; size and spot are keys of place.js; a line's value may carry arrow: { points, symbol, way }, way
 //     being the signed value that gives the direction. tier says how soon it is placed (0 always shown, 1 numbers, 2 bus
 //     values, 3 line values); weight, 0 to 1, orders a tier by how much the study's value stands out.
-import { busNumber } from '../core/data.js?v=036d00b';
+import { busNumber } from '../core/data.js?v=82916d3';
+import { errorMaker, counterpart, MARKS } from '../core/error.js?v=82916d3';
 
 // a stacked field writes its members one under another, each led by its name (a phase, or V0, V1, V2)
-const stacked = (model, set, id, members, units, plain) => members.map(f => `${plain ? '' : `${f.split('.').pop()} `}${model.label(set, id, f, units)}`);
 
 // the text of the buses and branches for what is chosen to be shown
 // how much a value stands out among its field's: a bus's by its distance from the mean (the lowest and highest voltage first),
@@ -26,8 +26,17 @@ function standing(set, ids, field, centred) {
   return id => { const v = value(id); return v === undefined || top === 0 ? 0 : Math.abs(v - mean) / top; };
 }
 
-export function labels({ model, set, busField, branchField, units, pinned, pinField, selected }) {
+export function labels({ model, set, busField, branchField, units, pinned, pinField, selected, compare }) {
   const { network, drawing } = model;
+  // a value with the same quantity of the compared set beside it ("PSCAD | other"); a set that has no value there gives the plain value
+  const stacked = (id, members, plain) => members.map(f => `${plain ? '' : `${f.split('.').pop()} `}${both(id, f)}`);
+  const both = (id, field) => {
+    const own = model.label(set, id, field, units), name = compare?.values && counterpart(compare, field);
+    const other = name && own !== undefined ? model.label(compare, id, name, units) : undefined;
+    return other === undefined ? own : `${own} | ${other}`;
+  };
+  // the error mark beside a compared label: of the first quantity it shows (a stack's first), against the other set's
+  const errFor = MARKS ? errorMaker(set, compare) : () => undefined;
   const items = [];
   const text = (role, size, spot, lines, geometry, tier, weight, held) => items.push({ kind: 'text', role, size, spot, lines, tier, weight, held, ...geometry });
   const busWeight = busField ? standing(set, network.buses.map(b => b.id), busField, true) : () => 0;
@@ -39,8 +48,8 @@ export function labels({ model, set, busField, branchField, units, pinned, pinFi
     const field = held ? pinField : busField;
     if (!field) continue;
     const { stack, plain } = set.fields[field];
-    const lines = stack ? stacked(model, set, b.id, stack, units, plain) : model.label(set, b.id, field, units);
-    if (lines !== undefined) text('value', 'value', 'busValue', lines, { bar }, held || b.id === selected ? 0 : 2, busWeight(b.id), held);
+    const lines = stack ? stacked(b.id, stack, plain) : both(b.id, field);
+    if (lines !== undefined) text('value', 'value', 'busValue', lines, { bar, err: errFor(b.id, field) }, held || b.id === selected ? 0 : 2, busWeight(b.id), held);
   }
 
   // DC buses show their voltage whenever the AC buses show a voltage
@@ -73,17 +82,17 @@ export function labels({ model, set, busField, branchField, units, pinned, pinFi
       lines = lines.replace('-', '');
       if (parseFloat(lines) !== 0) flow = { points, symbol, way: direction * set.values[id][arrow === true ? branchField : arrow], avoid };
     }
-    text('value', 'value', 'lineValue', lines, { points, clear, arrow: flow }, id === selected ? 0 : 3, lineWeight(id));
+    text('value', 'value', 'lineValue', lines, { points, clear, arrow: flow, err: errFor(id, branchField) }, id === selected ? 0 : 3, lineWeight(id));
   };
   for (const b of network.dcBranches ?? []) {
     // a cable has no phases and no reactive power: it shows what it has of the chosen quantity
     if (set.fields[branchField].stack || set.values[b.id]?.[branchField] === undefined) continue;
-    sized(b.id, drawing.dcBranches[b.id], model.label(set, b.id, branchField, units), 4);
+    sized(b.id, drawing.dcBranches[b.id], both(b.id, branchField), 4);
   }
   for (const b of network.branches) {
     const { symbol } = drawing.branches[b.id];
     const { stack: members } = set.fields[branchField];
-    const lines = members ? stacked(model, set, b.id, members, units) : model.label(set, b.id, branchField, units);
+    const lines = members ? stacked(b.id, members) : both(b.id, branchField);
     // a transformer's value also clears its symbol
     sized(b.id, drawing.branches[b.id], lines, symbol ? 6 : 4);
   }
@@ -92,7 +101,7 @@ export function labels({ model, set, busField, branchField, units, pinned, pinFi
   for (const i of converters) {
     if (set.fields[branchField].stack || set.values[i.id]?.[branchField] === undefined) continue;
     const points = drawing.injections[i.id].path.replace(/[A-Za-z]/g, ' ').trim();
-    sized(i.id, { points }, model.label(set, i.id, branchField, units), 4, -1, drawing.injections[i.id].box);
+    sized(i.id, { points }, both(i.id, branchField), 4, -1, drawing.injections[i.id].box);
   }
   return items;
 }

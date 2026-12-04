@@ -1,1 +1,1 @@
-{"name":"3LG at bus 37","kind":"shortcircuit","failed":true,"fault":{"type":"3LG","bus":"bus37"},"summary":{"sections":[],"notes":["No solution: the converters did not converge"]},"fields":{},"columns":[]}
+{"format":"studies/1","name":"3LG at bus 37","kind":"shortcircuit","failed":true,"fault":{"type":"3LG","bus":"bus37"},"summary":{"sections":[],"notes":["No solution: the converters did not converge"]},"fields":{},"columns":[]}

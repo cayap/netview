@@ -4,6 +4,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.8', date: '4 Dec 2026', changes: [
+      'The controls are in rows: what is looked at (case, study, fault), and how it is shown (bus, branch, units). The title line keeps just the name and the pages.',
+      'The summary, the selected element and the legend are tabs of one panel at the top left, one showing at a time; clicking an element opens its tab. The notes under the summary are shut, and the legend lists only what the colours and marks mean.',
+      'A Help menu at the foot holds Conventions, Interactivity, Symbols and Changelog.',
+      'A short circuit gives the angle of the phase a voltage at each bus, from the slack bus of its island, and it can be shown on the buses.',
+      'The small previews of the waveforms write their top and bottom values at the left.',
+    ],
+  },
+  {
     version: '0.7', date: '3 Dec 2026', changes: [
       'A new study, Short circuit, time grid: a fault solved with the time-grid controller on every converter, beside the level 1 study of the same fault. The card of a converter shows how close its loop outputs come to their limits, against what level 1 tests, and whether the voltage clamp acts.',
       'The study "Short circuit" is now called Short circuit, level 1. Links to it keep working.',

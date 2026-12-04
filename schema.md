@@ -1,8 +1,8 @@
 # netview: the data format
 
-`netview` shows a network and the values it is given. It solves nothing and converts nothing. The files are written by a separate exporter.
+`netview` shows a network and the values it is given. It solves nothing and converts nothing. The files are written by a separate exporter, and each carries its name and major version in "format".
 
-`data/cases.json` lists the cases as `[{ "id", "name" }]`. Each case has the files below in `data/<id>/`.
+`data/cases.json` lists the cases as `[{ "id", "name" }]`, with `"pscad": true` on a case that has PSCAD runs (local only: `tools/addPscadRun.py` sets it, and a release is written without it). Each case has the files below in `data/<id>/`.
 
 | File | Holds | Written by |
 | --- | --- | --- |
@@ -10,8 +10,8 @@
 | `drawing.json` | where everything is | the exporter, then a placement step |
 | `data.json` | the values of each study | the exporter |
 | `layout.json` | positions set by hand | the page's edit mode (local server), or you |
-| `faults/*.tg.json` | time-grid fault sets | `tools/importTimeGrid.mjs` |
-| `pscad/runs.json`, `pscad/<run>.json`, `pscad/<run>/<id>.json` | PSCAD runs, local only | `tools/importPscad.py` |
+| `faults/*.tg.json`, `faults/*.wave.json` | time-grid fault sets and their waveforms | sct's `sct.export.timeGrid` |
+| `pscad/runs.json`, `pscad/<run>.json`, `pscad/<run>.wave.json`, `pscad/<run>/<id>.json` | PSCAD runs, local only | `pscad/scripts/exportWaveforms.py`, copied in by `tools/addPscadRun.py` |
 
 ## Ids
 
@@ -81,7 +81,7 @@ and for each field one number per id, to 5 significant figures. A group of one i
 
 A set with `"kind": "timegrid"` is a fault solved with sct's time-grid controller on every converter. It has a `fault` as a
 level 1 fault does, and the study box offers it as "Short circuit, time grid" with its own list of faults.
-`tools/importTimeGrid.mjs` writes it from the results files of `_sim/sct/examples/timeGridStudy.m`
+`sct.export.timeGrid` writes it from the results of `_sim/sct/examples/timeGridStudy.m`, when the study has a `netviewDir`
 ([format](../sct/docs/timeGridResults.md)).
 
 - `extends`: the level 1 file of the same fault. The viewer loads both and uses the fields and values of the two, so the
@@ -96,7 +96,7 @@ level 1 fault does, and the study box offers it as "Short circuit, time grid" wi
 - A converter has `I.max` (its largest phase current into the AC bus) and `I.way` (its positive-sequence active current, positive when it feeds the AC
   network). They make an arrow on its lead where the branches show a current: the lead runs from the AC bus to the DC bus, and the arrow points
   from the DC bus to the AC bus for a positive way. In a power flow a converter's `P` does the same (it is into the AC network).
-  A level 1 fault file has no direction of its own; where a time-grid run of the same fault exists, `importTimeGrid.mjs` adds the same two
+  A level 1 fault file has no direction of its own; where a time-grid run of the same fault exists, `sct.export.timeGrid` adds the same two
   fields to the level 1 file, with the sign of level 1's own active-current reference (a column marked `"from": "importTimeGrid"`). A level 1
   fault with no run has no arrows on its converters.
 
@@ -117,7 +117,8 @@ with a Run box for the run.
 - `scenario`: `powerflow`, or `fault` where the run's project holds a fault (untested: no fault run has been imported).
 - `fields`, `columns`, `summary`: as a power flow, so the map shows them as it does: bus `V`, `angle`, `V.kV`; a converter's `P` and `Q`
   (the controller's, referred to the bus); a DC bus's `Vdc`. They are means over the last 100 ms of the run, or of the fault.
-- `series`: `{ <element id>: { <name>: { title, unit, bin, t0, t1, ac, signals: [ { label, min, max } ] } } }`. Bin k covers `t0 + k * bin`
+- `waves`: `pscad/<run>.wave.json`, a `waveforms/1` file (bins) with the `series` and `detail` below; the page loads them with the set.
+- `series` (in the waves file): `{ <element id>: { <name>: { title, unit, bin, t0, t1, ac, signals: [ { label, min, max } ] } } }`. Bin k covers `t0 + k * bin`
   to `t0 + (k + 1) * bin` (s) and holds the lowest and highest value in it. A 60 Hz quantity has bins of 50 ms (three cycles, so a bin
   holds the amplitude); a slow one (DC voltage, P, Q, PLL) of 6 ms. `ac` marks the 60 Hz kind, which the page draws over a long window as
   its peak amplitude in each bin (half the range), a line for each phase; a slow one is drawn as a band.

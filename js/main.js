@@ -1,25 +1,29 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file is the page's glue: the state, what follows a change, opening a case, the address, reset and (on a local server) edit mode.
 // Everything else is in a module of js/views/ (controls, panels, notes, shell, wavesPage) or js/diagram/ (viewport), which this file mounts.
-import { loadCases, loadCase } from './core/data.js?v=036d00b';
-import { study } from './core/studies.js?v=036d00b';
-import { draw, drawText } from './diagram/draw.js?v=036d00b';
-import { encode, decode } from './core/persist.js?v=036d00b';
-import { createStore } from './core/store.js?v=036d00b';
-import { resolveStudy } from './core/selection.js?v=036d00b';
-import { createViewport } from './diagram/viewport.js?v=036d00b';
-import { mountPanels } from './views/panels.js?v=036d00b';
-import { mountControls } from './views/controls.js?v=036d00b';
-import { mountNotes } from './views/notes.js?v=036d00b';
-import { mountShell } from './views/shell.js?v=036d00b';
-import { mountWavesPage } from './views/wavesPage.js?v=036d00b';
+import { loadCases, loadCase } from './core/data.js?v=82916d3';
+import { study } from './core/studies.js?v=82916d3';
+import { draw, drawText } from './diagram/draw.js?v=82916d3';
+import { encode, decode } from './core/persist.js?v=82916d3';
+import { createStore } from './core/store.js?v=82916d3';
+import { resolveStudy } from './core/selection.js?v=82916d3';
+import { createViewport } from './diagram/viewport.js?v=82916d3';
+import { mountPanels } from './views/panels.js?v=82916d3';
+import { mountControls } from './views/controls.js?v=82916d3';
+import { mountNotes } from './views/notes.js?v=82916d3';
+import { mountShell } from './views/shell.js?v=82916d3';
+import { mountWavesPage } from './views/wavesPage.js?v=82916d3';
+import { mountSweep } from './views/sweep.js?v=82916d3';
+import { mountCompare } from './views/compare.js?v=82916d3';
+import { mountPanelTabs } from './views/panelTabs.js?v=82916d3';
+import { mountHelpMenu } from './views/helpMenu.js?v=82916d3';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');
 const small = matchMedia('(max-width: 900px)');       // the layout for a phone or a small tablet (netview.css, "small screens")
 
 // study: which study is chosen ({ kind, run, faultType, faultOrder, faultBus }, core/selection.js); the boxes of the controls show it
-const store = createStore({ model: null, set: null, study: {}, busField: '', branchField: '', units: 'pu', selected: null, pinned: new Set(), scale: 1, opening: 1, tab: 'map', wavesScope: 'all' });
+const store = createStore({ model: null, set: null, study: {}, busField: '', branchField: '', units: 'pu', selected: null, pinned: new Set(), scale: 1, opening: 1, tab: 'map', wavesScope: 'all', compare: null });
 const state = store.state;
 const update = patch => store.set(patch);
 store.on(render);
@@ -34,6 +38,9 @@ function render(patch) {
   panels.details();
   shell.where();
   wavesPage.render();
+  sweep.sync();
+  compare.sync();
+  panelTabs.sync();
   save();
 }
 
@@ -48,6 +55,10 @@ function pick(selected) {
 const panels = mountPanels({ svg, state, update, faultAt: bus => controls.faultAt(bus) });
 const controls = mountControls({ state, update, summary: panels.summary, fail: e => shell.fail(e) });
 const wavesPage = mountWavesPage({ state, update });
+const sweep = mountSweep({ state, update });
+const compare = mountCompare({ state, update });
+const panelTabs = mountPanelTabs({ state });
+mountHelpMenu();
 const notes = mountNotes({ state, closeDoors: () => shell.closeDoors() });
 const viewport = createViewport({
   svg, state,

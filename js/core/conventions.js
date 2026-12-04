@@ -3,7 +3,7 @@
 // Sections of lines for the conventions panel, with what comes from the case (its base, its voltage levels, its reference bus,
 // its fault) filled in. Never touches the page.
 
-import { study } from './studies.js?v=036d00b';
+import { study } from './studies.js?v=82916d3';
 
 // "132, 33 and 11"
 const list = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);

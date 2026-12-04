@@ -6,11 +6,11 @@
 //   closeDoors  puts away the cards of a small screen, which a panel replaces
 //   show(name)  opens the panel (reference, help, notes, history or latest), or none with null
 //   refresh()   writes the conventions again, for the study now chosen: its bases, reference bus and fault come from its data
-import { buildReference } from '../diagram/reference.js?v=036d00b';
-import { conventions } from '../core/conventions.js?v=036d00b';
-import { CHANGELOG } from '../core/changelog.js?v=036d00b';
-import { studyName } from '../core/studies.js?v=036d00b';
-import { make, heading } from './dom.js?v=036d00b';
+import { buildReference } from '../diagram/reference.js?v=82916d3';
+import { conventions } from '../core/conventions.js?v=82916d3';
+import { CHANGELOG } from '../core/changelog.js?v=82916d3';
+import { studyName } from '../core/studies.js?v=82916d3';
+import { make, heading } from './dom.js?v=82916d3';
 
 const $ = id => document.getElementById(id);
 

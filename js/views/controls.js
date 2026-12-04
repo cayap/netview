@@ -7,10 +7,10 @@
 //   update    changes the state and redraws the page
 //   summary   shows a study's summary (the panel's)
 //   fail      shows an error
-import { busNumber } from '../core/data.js?v=036d00b';
-import { study, studyName, isFaultKind } from '../core/studies.js?v=036d00b';
-import { resolveStudy, faultKindOf } from '../core/selection.js?v=036d00b';
-import { LEVEL, ISLAND } from '../diagram/draw.js?v=036d00b';
+import { busNumber } from '../core/data.js?v=82916d3';
+import { study, studyName, isFaultKind } from '../core/studies.js?v=82916d3';
+import { resolveStudy, faultKindOf } from '../core/selection.js?v=82916d3';
+import { LEVEL, ISLAND, ERROR } from '../diagram/draw.js?v=82916d3';
 
 const $ = id => document.getElementById(id);
 
@@ -23,10 +23,18 @@ export function options(select, list) {
 
 // "No display" or one of the study's fields on the buses or branches
 function showOptions(select, set, fields, wanted, model) {
-  const extra = select.id === 'busShow' ? [new Option('Voltage level', LEVEL), ...(model?.hasGroups ? [new Option('AC island and DC grid', ISLAND)] : [])] : [];
+  const extra = select.id === 'busShow' ? [new Option('Voltage level', LEVEL), ...(model?.hasGroups ? [new Option('AC island and DC grid', ISLAND)] : []),
+    ...(set.kind === 'pscad' ? [new Option('Error against sct', ERROR)] : [])] : [];
   select.replaceChildren(new Option('No display', ''), ...fields.map(f => new Option(set.fields[f].choice ?? set.fields[f].label, f)), ...extra);
   select.value = wanted;
 }
+
+// a PSCAD run's scenario (a run exported before it was written is a power flow), and what to call it in the Run box
+const runScenario = r => (r?.scenario === 'fault' ? 'fault' : 'powerflow');
+const runText = r => {
+  const when = r.name.replace(/^PSCAD run /, ''), f = r.fault;
+  return f ? `${f.type} at bus ${busNumber(f.bus)}${f.rf !== undefined ? `, ${f.rf} Ω` : ''}${r.config && r.config !== 'base' ? `, ${r.config}` : ''}  (${when})` : `${r.config && r.config !== 'base' ? `${r.config}  ` : ''}(${when})`;
+};
 
 export function mountControls({ state, update, summary, fail }) {
   // A new study starts with its defaults (core/studies.js): a power flow shows voltage and angle on the buses and P on the branches; a
@@ -38,7 +46,10 @@ export function mountControls({ state, update, summary, fail }) {
     const s = state.study;
     const fill = (id, list) => { options($(id), list); $(id).value = s[id]; };       // each box has the name of its choice
     fill('kind', model.kinds.map(k => [k, studyName(k)]));
-    fill('run', model.runs(s.kind).map(r => [r.run, r.name]));
+    // a study of runs: the Scenario box (power flow or fault) says which runs the Run box lists; a run says what it is, not only when
+    const all = model.runs(s.kind), scenario = runScenario(all.find(r => r.run === s.run));
+    $('scenario').value = scenario;
+    fill('run', all.filter(r => runScenario(r) === scenario).map(r => [r.run, runText(r)]));
     const fault = faultKindOf(s.kind);
     fill('faultType', model.faultTypes(fault).map(t => [t, t]));
     $('faultOrder').value = s.faultOrder;
@@ -53,7 +64,7 @@ export function mountControls({ state, update, summary, fail }) {
   function read(model) {
     const kind = state.study.kind;
     $('faultTypeBox').hidden = $('faultBusBox').hidden = $('faultStep').hidden = $('barStep').hidden = !isFaultKind(kind);
-    $('runBox').hidden = !study(kind).runs;
+    $('runBox').hidden = $('scenarioBox').hidden = $('rowPscad').hidden = !study(kind).runs;
     const set = model.setFor(state.study);
     // a case with no solution has nothing to show, and leaves the boxes as they were for the next one
     $('nosolution').hidden = !set.failed;
@@ -98,6 +109,11 @@ export function mountControls({ state, update, summary, fail }) {
     setStudy({ faultBus: buses[(buses.indexOf(s.faultBus) + way + buses.length) % buses.length] }).catch(fail);
   }
 
+  // another scenario: its newest run
+  $('scenario').addEventListener('change', () => {
+    const run = state.model.runs(state.study.kind).filter(r => runScenario(r) === $('scenario').value).at(-1);
+    if (run) setStudy({ run: run.run }).catch(fail); else sync(state.model);
+  });
   for (const id of ['kind', 'run', 'faultType', 'faultOrder', 'faultBus']) {
     $(id).addEventListener('change', () => setStudy({ [id]: $(id).value }).catch(fail));
   }

@@ -1,12 +1,28 @@
 // Loads a case and answers questions about it. Never touches the page.
-import { derive, deriveFault } from './derived.js?v=036d00b';
-import { factTables } from './facts.js?v=036d00b';
-import { study, isFaultKind } from './studies.js?v=036d00b';
+import { derive, deriveFault } from './derived.js?v=82916d3';
+import { factTables } from './facts.js?v=82916d3';
+import { study, isFaultKind } from './studies.js?v=82916d3';
 
-async function load(file) {
-  const r = await fetch(`${file}?v=036d00b`);
-  if (!r.ok) throw new Error(`${file}: ${r.status}`);
-  return r.json();
+// The contract a file is written to (_sim/contracts/, "name/major"). netview reads one major of each.
+const MAJOR = 1;
+
+// Gives the data back when its format is the contract netview reads; otherwise throws, saying what is wrong with the file.
+export function checkFormat(file, data, name) {
+  const format = data?.format;
+  if (format === undefined) throw new Error(`${file} has no "format" field, so it cannot be read as ${name}/${MAJOR}. Write it again with the current tools.`);
+  const [, found, major] = /^([a-z]+)\/(\d+)$/.exec(String(format)) ?? [];
+  if (found !== name || Number(major) !== MAJOR) {
+    const newer = found === name && Number(major) > MAJOR ? ', a newer contract: update netview' : '';
+    throw new Error(`${file} is ${format}; netview reads ${name}/${MAJOR}${newer}.`);
+  }
+  return data;
+}
+
+async function load(file, name) {
+  const r = await fetch(`${file}?v=82916d3`);
+  if (!r.ok) throw Object.assign(new Error(`${file}: ${r.status}`), { status: r.status });
+  const data = await r.json();
+  return name ? checkFormat(file, data, name) : data;
 }
 
 let casesList;
@@ -35,7 +51,8 @@ function expand(set) {
 }
 
 export async function loadCase(id) {
-  const [network, drawing, data] = await Promise.all(['network', 'drawing', 'data'].map(f => load(`data/${id}/${f}.json`)));
+  const [network, drawing, data] = await Promise.all([load(`data/${id}/network.json`, 'network'), load(`data/${id}/drawing.json`, 'drawing'),
+    load(`data/${id}/data.json`, 'studies')]);
   network.islands = [network.islands ?? []].flat();       // the exporter writes a list of one as the one
   const byId = list => new Map(list.map(e => [e.id, e]));
   const buses = byId(network.buses), branches = byId(network.branches), injections = byId(network.injections);
@@ -43,7 +60,7 @@ export async function loadCase(id) {
   // PSCAD runs are listed in a file of their own, which a released site does not have
   // (a case says in cases.json whether it has any, so that a case without does not ask for a file that is not there)
   const entry = (await loadCases()).find(c => c.id === id);
-  const runs = entry?.pscad ? await load(`data/${id}/pscad/runs.json`).catch(() => ({ sets: [] })) : { sets: [] };
+  const runs = entry?.pscad ? await load(`data/${id}/pscad/runs.json`, 'studies').catch(e => { if (e.status === 404) return { sets: [] }; throw e; }) : { sets: [] };
   const sets = [...data.sets, ...runs.sets];
   for (const set of sets) expand(set);
   for (const set of sets) if (study(set.kind).derive) derive(set, network, nameOf);
@@ -84,12 +101,19 @@ export async function loadCase(id) {
   const seconds = set => new Set(Object.values(set.fields).flatMap(f => [f.also, ...(f.plain ? [] : f.stack ?? [])]));
 
   // a fault's values are in its own file, fetched the first time it is looked at; a file that "extends" another (a time-grid
-  // fault extends the level 1 one) has that file's fields and values as well as its own
+  // fault extends the level 1 one) has that file's fields and values as well as its own; a time grid's series are in a file
+  // of their own (waves), fetched with it
   const fetchSet = async set => {
     if (set.file && !set.values) {
-      const own = await load(`data/${id}/${set.file}`);
+      const own = await load(`data/${id}/${set.file}`, 'studies');
+      if (own.waves) {
+        const wave = await load(`data/${id}/${own.waves}`, 'waveforms');
+        own.t = wave.t;
+        own.series = wave.series;
+        if (wave.detail) own.detail = wave.detail;
+      }
       if (own.extends) {
-        const base = await load(`data/${id}/${own.extends}`);
+        const base = await load(`data/${id}/${own.extends}`, 'studies');
         own.fields = { ...base.fields, ...own.fields };
         own.columns = [base.columns, own.columns].filter(Boolean).flat();
         own.summary ??= base.summary;
@@ -173,6 +197,8 @@ export async function loadCase(id) {
     setFor: ({ kind, faultType, faultBus, run }) => sets.find(s => s.kind === kind &&
       (!isFaultKind(kind) || (s.fault.type === faultType && s.fault.bus === faultBus)) && (!study(kind).runs || !run || s.run === run)),
     // the PSCAD runs of the case
+    // the sets a PSCAD run can be compared with: the power flow and each fault that has a solution, in the order of the file
+    comparable: () => sets.filter(s => (s.kind === 'powerflow' || s.kind === 'shortcircuit') && !s.failed),
     runs: kind => sets.filter(s => s.kind === kind && study(kind).runs),       // the runs of a kind of study of runs
     // the fields every bus, or every branch, has in a set; a branch's "to" end is left to the details line
     busFields: set => Object.keys(set.fields).filter(f => !seconds(set).has(f) && network.buses.every(b => set.values[b.id]?.[f] !== undefined)),

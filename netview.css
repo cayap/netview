@@ -20,6 +20,14 @@
   --ramp-0: #cc241d; --ramp-1: #d65d0e; --ramp-2: #d79921; --ramp-3: #98971a; --ramp-4: #427b58;
   --under-1: #cc241d; --under-0: #d65d0e; --warn: #d79921; --ok: #689d6a; --over-0: #b16286; --over-1: #8f3f71;
 }
+:root[data-theme="gruvboxdark"] {
+  color-scheme: dark;
+  --ink: #ebdbb2; --accent: #fb4934; --value: #8ec07c; --paper: #282828; --hover: #fe8019;
+  --panel: #3c3836; --edge: #7c6f64; --scan: rgba(0, 0, 0, 0.25);
+  --level-0: #fb4934; --level-1: #83a598; --level-2: #8ec07c; --level-3: #fe8019; --level-4: #d3869b; --level-5: #a89984;
+  --ramp-0: #fb4934; --ramp-1: #fe8019; --ramp-2: #fabd2f; --ramp-3: #b8bb26; --ramp-4: #8ec07c;
+  --under-1: #fb4934; --under-0: #fe8019; --warn: #fabd2f; --ok: #b8bb26; --over-0: #d3869b; --over-1: #b16286;
+}
 :root[data-theme="rosepine"] {
   color-scheme: dark;
   --ink: #c4a7e7; --accent: #eb6f92; --value: #9ccfd8; --paper: #191724; --hover: #f6c177;
@@ -27,6 +35,14 @@
   --level-0: #eb6f92; --level-1: #c4a7e7; --level-2: #9ccfd8; --level-3: #f6c177; --level-4: #ebbcba; --level-5: #908caa;
   --ramp-0: #eb6f92; --ramp-1: #ea9a97; --ramp-2: #f6c177; --ramp-3: #9ccfd8; --ramp-4: #3e8fb0;
   --under-1: #e5575f; --under-0: #ea9a97; --warn: #f6c177; --ok: #9ccfd8; --over-0: #d7a0e8; --over-1: #b86fe0;
+}
+:root[data-theme="rosepinedawn"] {
+  color-scheme: light;
+  --ink: #575279; --accent: #b4637a; --value: #286983; --paper: #faf4ed; --hover: #ea9d34;
+  --panel: #f2e9e1; --edge: #9893a5; --scan: rgba(87, 82, 121, 0.05);
+  --level-0: #b4637a; --level-1: #286983; --level-2: #56949f; --level-3: #ea9d34; --level-4: #907aa9; --level-5: #797593;
+  --ramp-0: #b4637a; --ramp-1: #d7827e; --ramp-2: #ea9d34; --ramp-3: #56949f; --ramp-4: #286983;
+  --under-1: #b4637a; --under-0: #d7827e; --warn: #ea9d34; --ok: #56949f; --over-0: #907aa9; --over-1: #6d5a8a;
 }
 :root[data-theme="green"] {
   color-scheme: dark;
@@ -39,7 +55,7 @@
 
 /* ---- font ---- */
 /* Departure Mono 1.500, SIL Open Font License (fonts/DepartureMono-LICENSE.txt) */
-@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=036d00b') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=82916d3') format('woff2'); font-display: swap; }
 
 /* ---- page ---- */
 html, body { height: 100%; }
@@ -75,8 +91,23 @@ option { color: var(--ink); background: var(--paper); }      /* the opened list 
 
 /* the buttons, written as text like the controls above: underlined, in capitals */
 #actions { position: absolute; right: 2vw; bottom: 12px; display: flex; gap: 24px; }
-#actions button, #details button, #faultStep button, #latest button, #chips button, #controlsToggle, #barStep button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
-#actions button, #details button, #latest button, #chips button, #controlsToggle { text-transform: uppercase; }
+/* Help holds the four pages that explain the page; it opens upward from the foot of the screen (a narrow screen lists them in its Menu) */
+#helpWrap { position: relative; }
+#helpMenu { display: none; position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 4; flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px 16px; background: var(--panel); }
+#helpWrap[data-open] #helpMenu { display: flex; }
+#helpMenu button { white-space: nowrap; }
+#actions button, #details button, #faultStep button, #latest button, #chips button, #controlsToggle, #barStep button, #sweepBtn, #sweepPlay { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; }
+#actions button, #details button, #latest button, #chips button, #controlsToggle, #sweepBtn { text-transform: uppercase; }
+#sweepBtn[aria-pressed="true"] { border-bottom-style: double; border-bottom-width: 3px; }
+#sweepBtn:disabled { opacity: 0.4; cursor: default; }
+#compareNote[hidden] { display: none; }
+#compareNote[data-match=full] { color: var(--ok); }
+#compareNote[data-match=part] { color: var(--warn); }
+#compareNote[data-match=none] { color: var(--under-1); }
+#sweepBar[hidden] { display: none; }       /* the bar's own display would otherwise win over the hidden attribute */
+#sweepBar { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 2px 0; }
+#sweepT { flex: 1 1 200px; min-width: 120px; accent-color: var(--accent); }
+#sweepRead { color: var(--value); min-width: 22ch; }
 #actions button:hover, #actions button:focus-visible, #details button:hover, #details button:focus-visible,
 #latest button:hover, #latest button:focus-visible,
 #faultStep button:hover, #faultStep button:focus-visible, #chips button:hover, #chips button:focus-visible,
@@ -151,7 +182,11 @@ td.head { text-align: right; opacity: 0.7; }       /* the a b c or 0 1 2 over a 
 /* ---- diagram ---- */
 #net { display: block; flex: 1; min-width: 0; height: 100%; cursor: grab; touch-action: none; }
 #net * { vector-effect: non-scaling-stroke; }
-.layer-labels, .layer-annotations { pointer-events: none; }   /* clicks pass through to the network */
+.layer-labels, .layer-annotations { pointer-events: none; }
+.layer-labels .err-ok { fill: var(--ok); }
+.layer-labels .err-warn { fill: var(--warn); }
+.layer-labels .err-bad { fill: var(--under-1); }
+  /* clicks pass through to the network */
 
 /* ---- network ---- */
 /* --stroke (an element hovered or selected) wins over --level (a voltage colouring, set by draw.js) */
@@ -205,8 +240,25 @@ html.fading, html.fading * { transition: color 0.25s ease-out, background-color 
 /* Under 900 px the diagram has the whole screen and everything else is behind a few doors: Controls on the top bar, and Summary, Legend
    and Menu at the foot. One opens at a time, as a card over the map; the selected element's card opens by itself. Larger screens are
    as they were. The page sets data-controls, data-card, data-menu and data-selection on the body. */
-#where, #controlsToggle, #barStep, #chips { display: none; }
+#where, #controlsToggle, #barStep, #chips, #panelTabs { display: none; }
+/* larger screens: the summary, the selected element and the legend are one panel at the top left, a tab each, one showing at a time */
+@media (min-width: 901px) {
+  #panelTabs { display: flex; gap: 20px; position: absolute; left: 2vw; top: 6px; z-index: 1; }
+  #info { top: 38px; max-height: calc(100% - 100px); }
+  #key { top: 38px; bottom: auto; }
+  body[data-panel="summary"] #details, body[data-panel="selected"] #status, body[data-panel="legend"] #info, body:not([data-panel="legend"]) #key { display: none; }
+}
+#status details.notes summary { cursor: pointer; opacity: 0.75; }
+
 #controls { display: contents; }
+/* the controls are in rows: what is looked at, how it is shown, and the PSCAD tools (only for a PSCAD run) */
+.row { display: contents; }
+.rowName { display: none; }
+@media (min-width: 901px) {
+  #rowStudy, #rowShow, #rowPscad { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+  #rowPscad[hidden] { display: none; }
+  .rowName { display: inline; min-width: 4.5em; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; }
+}
 #details button.dismiss { display: none; }
 @media (max-width: 900px) {
   header { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 4px 8px; min-height: 48px; position: relative; z-index: 6; }
@@ -237,15 +289,17 @@ html.fading, html.fading * { transition: color 0.25s ease-out, background-color 
   body[data-menu="open"] #actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: absolute; right: 8px; bottom: 60px;
     z-index: 6; padding: 8px 12px; background: var(--panel); }
   #actions button { text-align: left; min-height: 44px; }
+  #helpBtn { display: none; }
+  #helpWrap, #helpMenu, #helpWrap[data-open] #helpMenu { display: contents; }
   #reference, #help, #notes, #latest, #history { left: 8px; right: 8px; bottom: 60px; max-width: none; max-height: 62vh; overflow-y: auto; }
   #reference .rows { grid-template-columns: 1fr; }
 }
 
 /* ---- the two pages: map and waveforms ---- */
 #tabs { display: flex; gap: 20px; }
-#tabs button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; text-transform: uppercase; }
-#tabs button:hover, #tabs button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
-#tabs button[aria-pressed="true"] { border-bottom-style: double; border-bottom-width: 3px; }
+#tabs button, #panelTabs button { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0 1px; cursor: pointer; text-transform: uppercase; }
+#tabs button:hover, #tabs button:focus-visible, #panelTabs button:hover, #panelTabs button:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+#tabs button[aria-pressed="true"], #panelTabs button[aria-pressed="true"] { border-bottom-style: double; border-bottom-width: 3px; }
 /* the waveforms lie over the map, which stays where it is, hidden */
 body[data-tab="waves"] #net, body[data-tab="waves"] #key, body[data-tab="waves"] #info, body[data-tab="waves"] #tip,
 body[data-tab="waves"] #nosolution { visibility: hidden; }
@@ -269,6 +323,7 @@ body[data-tab="waves"] #actions, body[data-tab="waves"] #chips { z-index: 3; }
 #waves .limit { fill: none; stroke-width: 1.2; stroke-dasharray: 5 4; }
 #waves .ref { fill: none; stroke-width: 1.5; }
 #waves .note { margin: 4px 0 0; font-size: 11px; line-height: 1.35; opacity: 0.75; }
+#waves .chart canvas { display: block; width: 100%; height: 230px; touch-action: pan-y; cursor: crosshair; }
 #waves .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; }
 #waves .key i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
 #waves .key i.dash { border-top-style: dashed; }
@@ -303,4 +358,8 @@ body[data-tab="waves"] #actions, body[data-tab="waves"] #chips { z-index: 3; }
 .sparks svg { display: block; width: 100%; height: auto; background: var(--panel); }
 .sparks .line { fill: none; stroke-width: 1.2; }
 .sparks .band { fill-opacity: 0.25; stroke-width: 1; }
+.sparks .faultwin { fill: var(--accent); opacity: 0.16; }
+.sparks .cursor { stroke: var(--ink); stroke-width: 1; opacity: 0.8; }
+.sparks .range { font-size: 6.5px; text-anchor: start; fill: var(--value); opacity: 0.75; pointer-events: none; }
 #tip .sparks { grid-template-columns: repeat(2, 170px); }
+#details button + button { margin-left: 16px; }       /* "Fault here" and "Waveforms" were touching */

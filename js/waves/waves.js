@@ -5,14 +5,17 @@
 //   - on a grid: { title, unit, signals: [ { label, values, ref } ] } on the time axis set.t (ms), one period (the time-grid study). A
 //     signal with ref true is level 1's: open markers in the colour of the signal of the same label; a label "limit..." is dashed.
 //   - in bins: { title, unit, bin, t0, t1, ac, signals: [ { label, min, max } ] } over a run (s) (a PSCAD run). The page has a window of
-//     the run: over more than a second a 60 Hz series is its peak amplitude in each bin and any other the lowest and highest value
-//     in each, and in a second or less the samples at the plot step, fetched for an element when its group comes into view.
+//     the run: a 60 Hz series is its peak amplitude in each bin and any other the lowest and highest value in each, drawn at once as
+//     SVG; then, when an element's group comes into view, its samples at the plot step are fetched and drawn on a canvas in place of
+//     the envelope (canvas.js), where zoom, pan and a cursor work on every sample.
 // Each is turned into a plot (layers of lines, bands and markers on an axis), and one function draws a plot.
 
+import { niceTicks, tickText, yRange, colourOf } from './axis.js?v=82916d3';
+export { niceTicks, tickText, yRange, colourOf };
+import { createHub, mountCanvas } from './canvas.js?v=82916d3';
+
 const NS = 'http://www.w3.org/2000/svg';
-const COLOURS = ['--level-1', '--level-0', '--level-2', '--level-3', '--level-4', '--level-5'];
 const W = 440, H = 230, LEFT = 52, RIGHT = 12, TOP = 28, BOTTOM = 34;
-const SAMPLES_BELOW = 1;                 // s: a window this short or shorter is drawn from the samples
 const PRESETS = [['Full run', null], ['Last 0.5 s', 0.5], ['Last 100 ms', 0.1]];
 const windows = new Map();               // run -> [from, to] in s; none for the whole run
 
@@ -29,36 +32,6 @@ export const html = (tag, className, text, parent) => {
   parent?.appendChild(e);
   return e;
 };
-
-// round tick values spanning [lo, hi]: about n of them, at 1, 2, 2.5 or 5 times a power of ten
-export function niceTicks(lo, hi, n = 4) {
-  const span = hi - lo;
-  if (!(span > 0)) return { ticks: [lo], step: 1 };
-  const raw = span / n, power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map(m => m * power).find(s => s >= raw);
-  const ticks = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
-  return { ticks, step };
-}
-export const tickText = (v, step) => v.toFixed(Math.max(0, -Math.floor(Math.log10(step) + 1e-9)));
-
-// the range of the values on the y axis, a little wider than the data, and never empty
-export function yRange(lo, hi) {
-  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
-  if (hi - lo < 1e-12 * Math.max(1, Math.abs(hi))) { const d = Math.max(Math.abs(hi) * 0.1, 1e-3); return [lo - d, hi + d]; }
-  const pad = (hi - lo) * 0.06;
-  return [lo - pad, hi + pad];
-}
-
-// the colour of each label, in the order the labels first appear; "limit..." signals are drawn dashed in the accent colour instead
-export function colourOf(signals) {
-  const colours = new Map();
-  for (const { label } of signals) {
-    if (/^limit/.test(label) || colours.has(label)) continue;
-    colours.set(label, `var(${COLOURS[colours.size % COLOURS.length]})`);
-  }
-  return label => (/^limit/.test(label) ? 'var(--accent)' : colours.get(label));
-}
 
 // ---- plots: what a chart draws ----
 // { title, unit, axis (the unit of the time axis), x: [from, to], zero (the y axis starts at 0), note, layers, labels }
@@ -170,8 +143,9 @@ function summaryLine(set, id) {
   return `${text}, of the voltage limit${v.clamp ? '; clamp active' : ''}${v.limiter ? '; current limiter active' : ''}`;
 }
 
-// the buttons and boxes that set the window of a run (s), with a line saying what is drawn
-function windowBar(host, full, win, samples, redraw) {
+// the buttons and boxes that set the window of a run (s), with a line saying what is drawn; -> { show(win) }, which sets the boxes
+// when a chart changes the window
+function windowBar(host, full, win, redraw) {
   const bar = html('div', 'wbar', undefined, host);
   for (const [text, last] of PRESETS) {
     const b = html('button', '', text, bar);
@@ -190,9 +164,13 @@ function windowBar(host, full, win, samples, redraw) {
     const a = Math.max(full[0], Number(from.value)), b = Math.min(full[1], Number(to.value));
     if (b > a) redraw([a, b]);
   });
-  const span = win[1] - win[0];
-  html('span', 'wsum', samples ? `${span.toFixed(3)} s: the samples of each element are loaded as it comes into view`
-    : `${span.toFixed(2)} s: envelopes; choose a second or less for the samples`, bar);
+  const sum = html('span', 'wsum', undefined, bar);
+  const show = w => {
+    from.value = Number(w[0].toFixed(4)); to.value = Number(w[1].toFixed(4));
+    sum.textContent = `${(w[1] - w[0]).toFixed(w[1] - w[0] < 1 ? 3 : 2)} s: envelopes first, then every sample of an element as it comes into view`;
+  };
+  show(win);
+  return { show };
 }
 
 // draws the page into host: set is the study set (expanded, with its series), model the case, selected the element selected on the map,
@@ -207,11 +185,12 @@ export function renderWaves(host, { set, model, selected, only, select }) {
   const binned = first.bin !== undefined;
   const full = binned ? [first.t0, first.t1] : null;
   const win = binned ? windows.get(set.run) ?? full : null;
-  const samples = binned && win[1] - win[0] <= SAMPLES_BELOW;
   const again = w => { windows.set(set.run, w); renderWaves(host, { set, model, selected, only, select }); };
 
   html('h2', 'title', binned ? `${set.name}, ${set.scenario === 'fault' ? 'fault run' : 'power flow run'}` : set.name, host);
-  if (binned) windowBar(host, full, win, samples, again);
+  const bar = binned ? windowBar(host, full, win, again) : null;
+  // the charts of the run share one window, which a zoom or a pan in any of them sets
+  const hub = binned ? createHub(full, win, w => { windows.set(set.run, w); bar.show(w); }) : null;
 
   for (const id of only ? only.filter(i => set.series[i]) : ordered(Object.keys(set.series))) {
     const group = html('section', 'wgroup', undefined, host);
@@ -230,10 +209,10 @@ export function renderWaves(host, { set, model, selected, only, select }) {
       paint(box, binned ? binPlot(series, win) : gridPlot(series, set.t));
       return [key, series, box];
     });
-    if (!samples || !set.detail?.[id]) continue;
-    // the samples of the element, when its group comes into view
+    if (!set.detail?.[id]) continue;
+    // the samples of the element, when its group comes into view: every sample on a canvas, in place of the envelope
     const load = () => model.fetchDetail(set, id).then(d => {
-      if (d) for (const [key, series, box] of boxes) if (d.series[key]) paint(box, binPlot(series, win, { t0: d.t0, dt: d.dt, signals: d.series[key].signals }));
+      if (d) for (const [key, series, box] of boxes) if (d.series[key]) mountCanvas(box, hub, { unit: series.unit, samples: { t0: d.t0, dt: d.dt, signals: d.series[key].signals } });
     });
     if (typeof IntersectionObserver === 'undefined') load();
     else {

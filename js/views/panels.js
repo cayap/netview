@@ -6,12 +6,13 @@
 //   state     the page's state (core/store.js)
 //   update    changes the state and redraws the page
 //   faultAt   shows the fault at a bus ("Fault here" on the card)
-import { valueTables } from '../core/values.js?v=036d00b';
-import { attached, describe } from '../core/attach.js?v=036d00b';
-import { strip } from '../waves/spark.js?v=036d00b';
-import { scaleFor, gradient, along } from '../diagram/colours.js?v=036d00b';
-import { LEVEL, ISLAND, AT_LIMIT } from '../diagram/draw.js?v=036d00b';
-import { make, table, heading, tablesOf } from './dom.js?v=036d00b';
+import { valueTables } from '../core/values.js?v=82916d3';
+import { attached, describe } from '../core/attach.js?v=82916d3';
+import { strip } from '../waves/spark.js?v=82916d3';
+import { MARKS } from '../core/error.js?v=82916d3';
+import { scaleFor, gradient, along } from '../diagram/colours.js?v=82916d3';
+import { LEVEL, ISLAND, ERROR, AT_LIMIT } from '../diagram/draw.js?v=82916d3';
+import { make, table, heading, tablesOf } from './dom.js?v=82916d3';
 
 const $ = id => document.getElementById(id);
 
@@ -25,7 +26,13 @@ export function mountPanels({ svg, state, update, faultAt }) {
       if (title) make('h3', host, '', title);
       table(host, rows);
     }
-    for (const note of set.summary?.notes ?? []) make('div', host, 'note', note);
+    // the notes (what is assumed, how the values are taken) are shut under the table; the Conventions page has the rest
+    const notes = set.summary?.notes ?? [];
+    if (notes.length) {
+      const more = make('details', host, 'notes');
+      make('summary', more, '', `Notes (${notes.length})`);
+      for (const note of notes) make('div', more, 'note', note);
+    }
   }
 
   // the selected element: its quantities, as values.js sets them out
@@ -56,7 +63,7 @@ export function mountPanels({ svg, state, update, faultAt }) {
       button.type = 'button';
       button.title = `${describe(found)}: shown on the Waveforms page`;
       button.addEventListener('click', () => update({ tab: 'waves', wavesScope: 'element' }));
-      strip(host, set, model, selected, () => update({ tab: 'waves', wavesScope: 'element' }));       // a click on one opens the page too
+      strip(host, set, model, selected, () => update({ tab: 'waves', wavesScope: 'element' }), state.sweepT);       // a click on one opens the page too
     }
     const dismiss = make('button', host, 'dismiss', 'Close');       // for a small screen, where the card covers the map
     dismiss.type = 'button';
@@ -75,7 +82,7 @@ export function mountPanels({ svg, state, update, faultAt }) {
       tip.replaceChildren();
       heading(tip, state.model.nameOf(id));
       tablesOf(tip, valueTables(state.set, id));
-      strip(tip, state.set, state.model, id);       // the waveforms of the element, small
+      strip(tip, state.set, state.model, id, undefined, state.sweepT);       // the waveforms of the element, small
     }
     // beside the pointer, turned back from the window's right and bottom edges
     const { offsetWidth: w, offsetHeight: h } = tip;
@@ -90,9 +97,16 @@ export function mountPanels({ svg, state, update, faultAt }) {
     const { model, set, busField, branchField, units } = state;
     const host = $('legend');
     host.replaceChildren();
-    const names = members => members.map(f => f.split('.').pop()).join(', ');
     const rows = [];
-    if (busField === LEVEL || busField === ISLAND) {
+    if (busField === ERROR) {
+      // by the error of the bus voltage against the compared sct set (see core/error.js); the third cell is the swatch
+      table(host, [['Bus colour', 'Voltage error', '']]);
+      table(host, [['Under 1 %', '', 'var(--ok)'], ['1 to 5 %', '', 'var(--warn)'], ['5 % or more', '', 'var(--under-1)']]);
+      for (const cell of host.querySelectorAll('td.unit')) {
+        if (cell.textContent) { cell.style.background = cell.textContent; cell.textContent = ''; }
+      }
+      if (!state.compare) make('div', host, 'note', 'No sct case is compared: nothing to colour');
+    } else if (busField === LEVEL || busField === ISLAND) {
       // by voltage level: the AC levels, then the DC ones (per pole), then each DC grid with its size and the converter that holds its voltage
       const levelRows = [...model.levels].map(([kV, colour]) => ['Level', `${kV} kV`, colour]);
       const dcRows = [...model.dcLevels].map(([kV, colour]) => ['DC level', `${kV} kV per pole`, colour]);
@@ -124,13 +138,8 @@ export function mountPanels({ svg, state, update, faultAt }) {
       const shown = set.fields[model.shownField(set, busField, units)].unit;
       if (shown !== unit) make('div', host, 'note', `The numbers beside the buses are in ${shown}`);
     }
-    if (branchField) {
-      const { label, arrow, arrowLabel, stack } = set.fields[branchField];
-      rows.push(['Branch', stack ? `Current, ${names(stack)}` : label, set.fields[model.shownField(set, branchField, units)].unit]);
-      if (arrow) rows.push(['Arrows', `Direction of ${arrowLabel ?? set.fields[arrow === true ? branchField : arrow].label}`]);
-      rows.push(['Width', 'Size of the quantity']);
-    }
     if (busField === 'inj') rows.push(['Symbols', 'P at generators, loads']);
+    if (MARKS && state.study.kind === 'pscad' && state.compare) rows.push(['Error', 'Beside a label: ▲ PSCAD larger, ▼ smaller, with the signed error; green under 1 %, amber under 5 %, red beyond (angle: 0.4, 2 degrees)']);
     if (set.fault) rows.push(['Fault', 'Faulted bus and its current']);
     // the converters' shading, where the study says anything about their limits
     const convValues = model.network.injections.filter(i => i.kind === 'conv').map(i => set.values?.[i.id]);

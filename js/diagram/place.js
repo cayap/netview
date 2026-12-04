@@ -119,7 +119,21 @@ export function place(items, { scale: viewed, opening }) {
     // a pinned value shows at any zoom, at full size on screen however far out the view is
     const size = item.held ? SIZE.value * Math.max(grown * scale, viewed) : SIZE[item.size] * grown * scale;
     const spot = SPOTS[item.spot](item, gap, size);
-    return { size, ...spot, room: room(spot, size, item.lines, pad) };
+    const box = room(spot, size, item.lines, pad);
+    // the error mark (a symbol and the signed number) goes beside the text, on its first line: on its right, or on its left where the text ends at its
+    // element; the room it takes is kept clear too
+    let mark = null;
+    if (item.err && box) {
+      const all = [item.lines].flat(), n = all.length, central = spot.baseline === 'central';
+      const width = item.err.text.length * ADVANCE * size, away = 0.6 * size;
+      const left = spot.anchor === 'end';
+      const [l, , r] = room(spot, size, item.lines, 0);
+      mark = { text: item.err.text, level: item.err.level, size, x: left ? l - away : r + away, anchor: left ? 'end' : 'start',
+        y: spot.y - (n - 1) * (central ? 0.5 : 1) * size, baseline: spot.baseline };
+      box[0] = Math.min(box[0], left ? l - away - width - pad : box[0]);
+      box[2] = Math.max(box[2], left ? box[2] : r + away + width + pad);
+    }
+    return { size, ...spot, room: box, mark };
   });
   const order = items.map((_, k) => k).sort((a, b) => items[a].tier - items[b].tier || (items[b].weight ?? 0) - (items[a].weight ?? 0) || a - b);
   const shown = new Set(), taken = [];
@@ -135,6 +149,7 @@ export function place(items, { scale: viewed, opening }) {
     if (item.arrow) placed.push({ kind: 'arrow', ...arrowSpot(item.arrow) });
     const { size, x, y, anchor, baseline } = spots[k];
     placed.push({ kind: 'text', role: item.role, lines: item.lines, size, x, y, anchor, baseline });
+    if (spots[k].mark) placed.push({ kind: 'mark', ...spots[k].mark });
   });
   return { placed, hidden: items.filter((item, k) => item.role === 'value' && !shown.has(k)).length };
 }

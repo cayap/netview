@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>netview</title>
-<link rel="stylesheet" href="netview.css?v=036d00b">
+<link rel="stylesheet" href="netview.css?v=82916d3">
 </head>
 <body>
 <header>
@@ -20,8 +20,11 @@
   </span>
   <button id="controlsToggle" type="button" title="Case, study, fault and what is shown" aria-expanded="false">Controls</button>
   <div id="controls">
+  <div class="row" id="rowStudy">
+  <span class="rowName">Select</span>
   <label id="caseBox" hidden>Case <select id="case"></select></label>
   <label>Study <select id="kind"></select></label>
+  <label id="scenarioBox" hidden title="A PSCAD run that mimics a power flow, or one that mimics a fault">Scenario <select id="scenario"><option value="powerflow">Power flow</option><option value="fault">Fault</option></select></label>
   <label id="runBox" hidden>Run <select id="run"></select></label>
   <label id="faultTypeBox">Fault <select id="faultType"></select></label>
   <label id="faultBusBox">at <select id="faultBus"></select></label>
@@ -30,12 +33,34 @@
     <button id="faultNext" type="button" title="The next fault (right arrow)">›</button>
     <label>Order <select id="faultOrder"><option value="bus">Bus number</option><option value="severity">Worst first</option></select></label>
   </span>
+  </div>
+  <div class="row" id="rowShow">
+  <span class="rowName">Show</span>
   <label>Bus <select id="busShow"></select></label>
   <label>Branch <select id="branchShow"></select></label>
   <label>Units <select id="units"><option value="pu">pu</option><option value="si">SI</option></select></label>
   </div>
+  <div class="row" id="rowPscad" hidden>
+  <span class="rowName">PSCAD</span>
+  <button id="sweepBtn" type="button" hidden aria-pressed="false" title="Step through the run: the labels show the values at one moment">Time sweep</button>
+  <label id="compareBox" hidden title="Show a power flow or fault of sct beside the PSCAD value on every label: PSCAD | sct">Compare with <select id="compare"></select></label>
+  <span id="compareNote" class="note"></span>
+  </div>
+  </div>
+  <div id="sweepBar" hidden>
+    <button id="sweepPlay" type="button" title="Move through the run">Play</button>
+    <input id="sweepT" type="range" aria-label="Time in the run, s">
+    <output id="sweepRead" aria-live="polite"></output>
+    <label>Speed <select id="sweepSpeed"><option value="slow">0.02 s/s</option><option value="normal" selected>0.1 s/s</option><option value="fast">0.5 s/s</option></select></label>
+    <label>Window <select id="sweepWin"><option value="1" selected>1 cycle</option><option value="3">3 cycles</option></select></label>
+  </div>
 </header>
 <main>
+  <nav id="panelTabs" aria-label="Panel">
+    <button id="panelSummary" type="button" aria-pressed="true" title="The study's summary">Summary</button>
+    <button id="panelSelected" type="button" aria-pressed="false" title="The element you clicked">Selected</button>
+    <button id="panelLegend" type="button" aria-pressed="false" title="What the colours and marks mean">Legend</button>
+  </nav>
   <div id="editbar" hidden>
     <span>Editing layout: drag a square (bus, converter), circle (number, generator) or small circle (bend); double-click a line to add a bend, a bend to remove it</span>
     <button id="editUndo" type="button">Undo</button>
@@ -78,10 +103,15 @@
     </ul>
   </aside>
   <nav id="actions">
-    <button id="conventions" type="button" title="What the numbers mean: bases, signs, angle" aria-expanded="false">Conventions</button>
-    <button id="interactivity" type="button" title="How to pin values and move between faults" aria-expanded="false">Interactivity</button>
-    <button id="symbols" type="button" title="Show the symbols" aria-expanded="false">Symbols</button>
-    <button id="changelog" type="button" title="How the site has changed, version by version" aria-expanded="false">Changelog</button>
+    <span id="helpWrap">
+      <button id="helpBtn" type="button" title="What the numbers mean, how to use the page, the symbols, what is new" aria-expanded="false" aria-haspopup="true">Help</button>
+      <div id="helpMenu">
+        <button id="conventions" type="button" title="What the numbers mean: bases, signs, angle" aria-expanded="false">Conventions</button>
+        <button id="interactivity" type="button" title="How to pin values and move between faults" aria-expanded="false">Interactivity</button>
+        <button id="symbols" type="button" title="Show the symbols" aria-expanded="false">Symbols</button>
+        <button id="changelog" type="button" title="How the site has changed, version by version" aria-expanded="false">Changelog</button>
+      </div>
+    </span>
     <button id="reset" type="button" title="Reset everything: case, study, view and theme">Reset</button>
     <button id="edit" type="button" title="Move buses, numbers, bends and generators, and save the layout (on this computer only)" aria-pressed="false" hidden>Edit layout</button>
     <button id="theme" type="button">Theme</button>
@@ -92,6 +122,6 @@
     <button id="chipMenu" type="button" aria-expanded="false">Menu</button>
   </nav>
 </main>
-<script type="module" src="js/main.js?v=036d00b"></script>
+<script type="module" src="js/main.js?v=82916d3"></script>
 </body>
 </html>

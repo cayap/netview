@@ -3,9 +3,9 @@
 // shows every element the study has waveforms for, or the selected element and what is connected to it (js/core/attach.js).
 //
 // mountWavesPage({ state, update }) -> { render }   render() follows the state: call it after any change
-import { renderWaves } from '../waves/waves.js?v=036d00b';
-import { attached, describe } from '../core/attach.js?v=036d00b';
-import { make } from './dom.js?v=036d00b';
+import { renderWaves } from '../waves/waves.js?v=82916d3';
+import { attached, describe } from '../core/attach.js?v=82916d3';
+import { make } from './dom.js?v=82916d3';
 
 const $ = id => document.getElementById(id);
 

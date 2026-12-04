@@ -1,10 +1,11 @@
 // Draws the whole diagram for what is being looked at: the network, its colours, the labels and the fault, bottom to
 // top. Everything is redrawn on any change, which is quick enough for networks of this size. What the text says is
 // labels.js and where it goes is place.js; this file writes it.
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=036d00b';
-import { labels, faultCurrent } from './labels.js?v=036d00b';
-import { scaleFor, colourAt } from './colours.js?v=036d00b';
-import { place, faultSpot } from './place.js?v=036d00b';
+import { errorMaker } from '../core/error.js?v=82916d3';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=82916d3';
+import { labels, faultCurrent } from './labels.js?v=82916d3';
+import { scaleFor, colourAt } from './colours.js?v=82916d3';
+import { place, faultSpot } from './place.js?v=82916d3';
 
 const INJECTIONS = { gen, load, shunt, conv };
 // A converter at its current limit: the time-grid study says so (limiter 1); a level 1 fault gives its current as a share of the
@@ -14,6 +15,7 @@ export const limiting = x => x?.limiter === 1 || (x?.limiter === undefined && x?
 export const clamped = x => x?.clamp === 1;
 // the bus choice that colours by rated voltage in place of a study's values
 export const LEVEL = '@level';
+export const ERROR = '@error';          // a PSCAD run's buses coloured by their voltage's error against the compared sct set
 export const ISLAND = '@island';       // the same, by AC island and DC grid
 
 // A branch's line is as wide as the quantity shown on the branches is large, from LEAST to MOST pixels, so that the heavy corridors
@@ -96,8 +98,13 @@ function drawNetwork(group, state, pick, previous, fades) {
 }
 
 // the colour of each bus for the chosen quantity, on the scale the legend shows; a missing value stays uncoloured
-function busColour({ model, set, busField }) {
+const LEVEL_COLOUR = { ok: 'var(--ok)', warn: 'var(--warn)', bad: 'var(--under-1)' };
+function busColour({ model, set, busField, compare }) {
   if (!busField) return () => undefined;
+  if (busField === ERROR) {
+    const err = errorMaker(set, compare);
+    return id => LEVEL_COLOUR[err(id, 'V')?.level];
+  }
   if (busField === LEVEL) return model.levelColour;
   if (busField === ISLAND) return model.groupColour;
   const scale = scaleFor(model, set, busField);
@@ -117,6 +124,11 @@ function write(group, { role, lines, x, y, anchor, baseline, size }) {
   all.forEach((line, k) => node('tspan', text, { x, dy: `${k ? 1 : -up}em` }, line));
 }
 
+// the error of a compared label: its symbol and signed number, beside it, in the colour of its level
+function errorMark(group, { text, level, size, x, y, anchor, baseline }) {
+  node('text', group, { class: `err err-${level}`, x, y, ...(baseline === 'central' && { 'dominant-baseline': 'central' }), style: `font-size: ${size}px; text-anchor: ${anchor}` }, text);
+}
+
 // Draws every piece of text: all that depends on the zoom, so that zooming redraws only this. The rest of the diagram is
 // scaled by the browser. Gives how many values were left out for want of room.
 export function drawText(svg, state) {
@@ -125,16 +137,17 @@ export function drawText(svg, state) {
   group.replaceChildren();
   const { failed, fault: where } = state.set;
   // voltage levels, islands and grids are told by colour alone
-  const shown = state.busField === LEVEL || state.busField === ISLAND ? { ...state, busField: '' } : state;
+  const shown = state.busField === LEVEL || state.busField === ISLAND || state.busField === ERROR ? { ...state, busField: '' } : state;
   // a pinned bus shows the chosen quantity, or the study's first where the choice has no value to show
   const pinField = failed ? '' : shown.busField || state.model.busFields(state.set)[0];
   // a case with no solution shows its bus numbers only
   const chosen = failed || state.editing ? { ...state, busField: '', branchField: '' } : shown;       // editing shows the bus numbers only
-  const items = labels({ ...chosen, pinField });
+  const items = labels({ ...chosen, pinField, compare: state.study?.kind === 'pscad' ? state.compare : null });
   if (where && !failed) items.push(faultCurrent(state, where.bus));
   const { placed, hidden } = place(items, state);
   for (const p of placed) {
     if (p.kind === 'arrow') flow(group, p.at, p.dir);
+    else if (p.kind === 'mark') errorMark(group, p);
     else write(group, p);
   }
   return hidden;
