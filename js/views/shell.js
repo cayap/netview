@@ -5,9 +5,9 @@
 //   small   the media query for a small screen (netview.css, "small screens")
 //   notes   the panels (views/notes.js): a door puts them away
 //   home    returns the view to the whole diagram (diagram/viewport.js)
-import { studyName, isFaultKind } from '../core/studies.js?v=82916d3';
-import { busNumber } from '../core/data.js?v=82916d3';
-import { calm } from '../core/motion.js?v=82916d3';
+import { studyName, isFaultKind } from '../core/studies.js?v=31f966f';
+import { busNumber } from '../core/data.js?v=31f966f';
+import { calm } from '../core/motion.js?v=31f966f';
 
 const $ = id => document.getElementById(id);
 

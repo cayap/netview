@@ -13,7 +13,7 @@
 //
 // state is the page's state: it reads model and editing, and keeps scale (drawing units per pixel now) and opening (the same in the
 // opening view, which a saved zoom is measured from) there.
-import { calm } from '../core/motion.js?v=82916d3';
+import { calm } from '../core/motion.js?v=31f966f';
 
 export function createViewport({ svg, state, isSmall, covered, relabel, scaled, changed, edit }) {
   let view = null, from = null, moved = false, waiting = false, glides = 0;

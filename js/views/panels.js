@@ -6,13 +6,13 @@
 //   state     the page's state (core/store.js)
 //   update    changes the state and redraws the page
 //   faultAt   shows the fault at a bus ("Fault here" on the card)
-import { valueTables } from '../core/values.js?v=82916d3';
-import { attached, describe } from '../core/attach.js?v=82916d3';
-import { strip } from '../waves/spark.js?v=82916d3';
-import { MARKS } from '../core/error.js?v=82916d3';
-import { scaleFor, gradient, along } from '../diagram/colours.js?v=82916d3';
-import { LEVEL, ISLAND, ERROR, AT_LIMIT } from '../diagram/draw.js?v=82916d3';
-import { make, table, heading, tablesOf } from './dom.js?v=82916d3';
+import { valueTables } from '../core/values.js?v=31f966f';
+import { attached, describe } from '../core/attach.js?v=31f966f';
+import { strip } from '../waves/spark.js?v=31f966f';
+import { MARKS } from '../core/error.js?v=31f966f';
+import { scaleFor, gradient, along } from '../diagram/colours.js?v=31f966f';
+import { LEVEL, ISLAND, ERROR, AT_LIMIT } from '../diagram/draw.js?v=31f966f';
+import { make, table, heading, tablesOf } from './dom.js?v=31f966f';
 
 const $ = id => document.getElementById(id);
 

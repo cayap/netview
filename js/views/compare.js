@@ -3,7 +3,7 @@
 // a hand choice lasts until another run is chosen.
 //
 // mountCompare({ state, update }) -> { sync }     sync() follows the state: call it after any change
-import { pairOf } from '../core/pair.js?v=82916d3';
+import { pairOf } from '../core/pair.js?v=31f966f';
 
 const $ = id => document.getElementById(id);
 

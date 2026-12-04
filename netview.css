@@ -55,7 +55,7 @@
 
 /* ---- font ---- */
 /* Departure Mono 1.500, SIL Open Font License (fonts/DepartureMono-LICENSE.txt) */
-@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=82916d3') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('fonts/DepartureMono-Regular.woff2?v=31f966f') format('woff2'); font-display: swap; }
 
 /* ---- page ---- */
 html, body { height: 100%; }

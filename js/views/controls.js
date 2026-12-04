@@ -7,10 +7,10 @@
 //   update    changes the state and redraws the page
 //   summary   shows a study's summary (the panel's)
 //   fail      shows an error
-import { busNumber } from '../core/data.js?v=82916d3';
-import { study, studyName, isFaultKind } from '../core/studies.js?v=82916d3';
-import { resolveStudy, faultKindOf } from '../core/selection.js?v=82916d3';
-import { LEVEL, ISLAND, ERROR } from '../diagram/draw.js?v=82916d3';
+import { busNumber } from '../core/data.js?v=31f966f';
+import { study, studyName, isFaultKind } from '../core/studies.js?v=31f966f';
+import { resolveStudy, faultKindOf } from '../core/selection.js?v=31f966f';
+import { LEVEL, ISLAND, ERROR } from '../diagram/draw.js?v=31f966f';
 
 const $ = id => document.getElementById(id);
 

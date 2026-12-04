@@ -1,7 +1,7 @@
 // Loads a case and answers questions about it. Never touches the page.
-import { derive, deriveFault } from './derived.js?v=82916d3';
-import { factTables } from './facts.js?v=82916d3';
-import { study, isFaultKind } from './studies.js?v=82916d3';
+import { derive, deriveFault } from './derived.js?v=31f966f';
+import { factTables } from './facts.js?v=31f966f';
+import { study, isFaultKind } from './studies.js?v=31f966f';
 
 // The contract a file is written to (_sim/contracts/, "name/major"). netview reads one major of each.
 const MAJOR = 1;
@@ -19,7 +19,7 @@ export function checkFormat(file, data, name) {
 }
 
 async function load(file, name) {
-  const r = await fetch(`${file}?v=82916d3`);
+  const r = await fetch(`${file}?v=31f966f`);
   if (!r.ok) throw Object.assign(new Error(`${file}: ${r.status}`), { status: r.status });
   const data = await r.json();
   return name ? checkFormat(file, data, name) : data;

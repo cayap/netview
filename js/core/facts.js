@@ -2,7 +2,7 @@
 // impedances, a transformer's tap and windings, a converter's modes and limit, a DC cable's R, L and C. Gives tables for the
 // selected-element panel, in the shape values.js does. Never touches the page.
 
-import { hasLimits } from './derived.js?v=82916d3';
+import { hasLimits } from './derived.js?v=31f966f';
 
 const NAME = 'name', NUMBER = 'number', UNIT = 'unit';
 

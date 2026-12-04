@@ -4,7 +4,7 @@
 // and put back when the sweep is turned off, or another study is chosen.
 //
 // mountSweep({ state, update }) -> { sync }     sync() follows the state: call it after any change
-import { frameValues, firstTime } from '../core/frames.js?v=82916d3';
+import { frameValues, firstTime } from '../core/frames.js?v=31f966f';
 
 const $ = id => document.getElementById(id);
 const RATES = { slow: 0.02, normal: 0.1, fast: 0.5 };       // seconds of the run for each second of the page

@@ -7,7 +7,7 @@
 // Zoomed out, each pixel column shows the lowest and highest sample under it, so no peak is lost; zoomed in (two samples a pixel or
 // fewer) the line itself. A chart draws only while it is on screen. Colours are the page's variables, read when it draws, so a theme
 // change shows at the next draw. Plain canvas, no library. Never reads the page except the box it is given.
-import { niceTicks, tickText, yRange, colourOf } from './axis.js?v=82916d3';
+import { niceTicks, tickText, yRange, colourOf } from './axis.js?v=31f966f';
 
 const M = { left: 52, right: 12, top: 18, bottom: 26 };
 const MIN_SAMPLES = 20;                      // the window never gets shorter than this many samples
