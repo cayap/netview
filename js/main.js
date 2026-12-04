@@ -1,22 +1,22 @@
 // netview shows the values in data.json on the drawing; it solves and converts nothing. See schema.md.
 // This file is the page's glue: the state, what follows a change, opening a case, the address, reset and (on a local server) edit mode.
 // Everything else is in a module of js/views/ (controls, panels, notes, shell, wavesPage) or js/diagram/ (viewport), which this file mounts.
-import { loadCases, loadCase } from './core/data.js?v=31f966f';
-import { study } from './core/studies.js?v=31f966f';
-import { draw, drawText } from './diagram/draw.js?v=31f966f';
-import { encode, decode } from './core/persist.js?v=31f966f';
-import { createStore } from './core/store.js?v=31f966f';
-import { resolveStudy } from './core/selection.js?v=31f966f';
-import { createViewport } from './diagram/viewport.js?v=31f966f';
-import { mountPanels } from './views/panels.js?v=31f966f';
-import { mountControls } from './views/controls.js?v=31f966f';
-import { mountNotes } from './views/notes.js?v=31f966f';
-import { mountShell } from './views/shell.js?v=31f966f';
-import { mountWavesPage } from './views/wavesPage.js?v=31f966f';
-import { mountSweep } from './views/sweep.js?v=31f966f';
-import { mountCompare } from './views/compare.js?v=31f966f';
-import { mountPanelTabs } from './views/panelTabs.js?v=31f966f';
-import { mountHelpMenu } from './views/helpMenu.js?v=31f966f';
+import { loadCases, loadCase } from './core/data.js?v=3127a3e';
+import { study } from './core/studies.js?v=3127a3e';
+import { draw, drawText } from './diagram/draw.js?v=3127a3e';
+import { encode, decode } from './core/persist.js?v=3127a3e';
+import { createStore } from './core/store.js?v=3127a3e';
+import { resolveStudy } from './core/selection.js?v=3127a3e';
+import { createViewport } from './diagram/viewport.js?v=3127a3e';
+import { mountPanels } from './views/panels.js?v=3127a3e';
+import { mountControls } from './views/controls.js?v=3127a3e';
+import { mountNotes } from './views/notes.js?v=3127a3e';
+import { mountShell } from './views/shell.js?v=3127a3e';
+import { mountWavesPage } from './views/wavesPage.js?v=3127a3e';
+import { mountSweep } from './views/sweep.js?v=3127a3e';
+import { mountCompare } from './views/compare.js?v=3127a3e';
+import { mountPanelTabs } from './views/panelTabs.js?v=3127a3e';
+import { mountHelpMenu } from './views/helpMenu.js?v=3127a3e';
 
 const $ = id => document.getElementById(id);
 const svg = $('net');

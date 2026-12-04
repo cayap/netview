@@ -3,7 +3,7 @@
 // a hand choice lasts until another run is chosen.
 //
 // mountCompare({ state, update }) -> { sync }     sync() follows the state: call it after any change
-import { pairOf } from '../core/pair.js?v=31f966f';
+import { pairOf } from '../core/pair.js?v=3127a3e';
 
 const $ = id => document.getElementById(id);
 
@@ -23,11 +23,11 @@ export function mountCompare({ state, update }) {
     const pscad = state.study?.kind === 'pscad';
     let target = null, text = '', verdict = '';
     if (pscad && select.value === 'auto') {
-      const pair = pairOf(state.set, sets);
+      const pair = pairOf(state.set, sets, { kV: bus => state.model.network.buses.find(b => b.id === bus)?.kV, MVA: state.model.network.base?.MVA });
       target = pair?.set ?? null;
       [verdict, text] = !pair ? ['none', 'No match: no sct case to pair with']
         : pair.notes.length ? ['part', `Partial match, ${pair.set.name}: ${pair.notes.join('; ')}`]
-        : ['full', `Matched: ${pair.set.name}`];
+        : ['full', `Matched: ${pair.set.name}${pair.info ? ` (${pair.info})` : ''}`];
     } else if (pscad && select.value !== 'none') {
       target = sets[Number(select.value)];
       [verdict, text] = ['manual', `Chosen by hand: ${target.name}`];

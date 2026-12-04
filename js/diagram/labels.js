@@ -5,8 +5,8 @@
 //     role is the CSS class; size and spot are keys of place.js; a line's value may carry arrow: { points, symbol, way }, way
 //     being the signed value that gives the direction. tier says how soon it is placed (0 always shown, 1 numbers, 2 bus
 //     values, 3 line values); weight, 0 to 1, orders a tier by how much the study's value stands out.
-import { busNumber } from '../core/data.js?v=31f966f';
-import { errorMaker, counterpart, MARKS } from '../core/error.js?v=31f966f';
+import { busNumber } from '../core/data.js?v=3127a3e';
+import { errorMaker, counterpart, MARKS } from '../core/error.js?v=3127a3e';
 
 // a stacked field writes its members one under another, each led by its name (a phase, or V0, V1, V2)
 

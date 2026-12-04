@@ -1,11 +1,11 @@
 // Draws the whole diagram for what is being looked at: the network, its colours, the labels and the fault, bottom to
 // top. Everything is redrawn on any change, which is quick enough for networks of this size. What the text says is
 // labels.js and where it goes is place.js; this file writes it.
-import { errorMaker } from '../core/error.js?v=31f966f';
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=31f966f';
-import { labels, faultCurrent } from './labels.js?v=31f966f';
-import { scaleFor, colourAt } from './colours.js?v=31f966f';
-import { place, faultSpot } from './place.js?v=31f966f';
+import { errorMaker } from '../core/error.js?v=3127a3e';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, fault, flow } from './symbols.js?v=3127a3e';
+import { labels, faultCurrent } from './labels.js?v=3127a3e';
+import { scaleFor, colourAt } from './colours.js?v=3127a3e';
+import { place, faultSpot } from './place.js?v=3127a3e';
 
 const INJECTIONS = { gen, load, shunt, conv };
 // A converter at its current limit: the time-grid study says so (limiter 1); a level 1 fault gives its current as a share of the

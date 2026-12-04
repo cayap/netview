@@ -10,9 +10,9 @@
 //     the envelope (canvas.js), where zoom, pan and a cursor work on every sample.
 // Each is turned into a plot (layers of lines, bands and markers on an axis), and one function draws a plot.
 
-import { niceTicks, tickText, yRange, colourOf } from './axis.js?v=31f966f';
+import { niceTicks, tickText, yRange, colourOf } from './axis.js?v=3127a3e';
 export { niceTicks, tickText, yRange, colourOf };
-import { createHub, mountCanvas } from './canvas.js?v=31f966f';
+import { createHub, mountCanvas } from './canvas.js?v=3127a3e';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 440, H = 230, LEFT = 52, RIGHT = 12, TOP = 28, BOTTOM = 34;

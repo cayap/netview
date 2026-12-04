@@ -4,6 +4,14 @@
 
 export const CHANGELOG = [
   {
+    version: '0.9', date: '4 Dec 2026', changes: [
+      'PSCAD runs of the IEEE 30-bus case are on the site, chosen with the Scenario and Run boxes: two power flows and 33 faults at a fault resistance of 1 ohm (three-phase at every bus, single line to ground at three). The waveforms are shown as bands; the Time sweep needs the samples, which are not published, so it is greyed.',
+      'Compare with puts a power flow or fault of sct beside each PSCAD value, as PSCAD | sct. It picks the sct case of the same fault type, bus and resistance by itself and says whether they match; buses at another rated voltage in the two models are matched on the same resistance per unit.',
+      'Error against sct, a choice in the Bus box, colours each bus by how far its voltage is from sct: green under 1 %, amber under 5 %, red beyond.',
+      'The small waveform previews of a PSCAD fault shade the time the fault is on.',
+    ],
+  },
+  {
     version: '0.8', date: '4 Dec 2026', changes: [
       'The controls are in rows: what is looked at (case, study, fault), and how it is shown (bus, branch, units). The title line keeps just the name and the pages.',
       'The summary, the selected element and the legend are tabs of one panel at the top left, one showing at a time; clicking an element opens its tab. The notes under the summary are shut, and the legend lists only what the colours and marks mean.',

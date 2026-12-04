@@ -2,8 +2,8 @@
 // connected to it (js/core/attach.js), each with a short name. A series is drawn as the page of waveforms has it: lines from `values` on
 // the time axis set.t (time-grid sets), or a band from min and max (PSCAD runs). Plain SVG. Never reads the page except the
 // element it is given.
-import { attached } from '../core/attach.js?v=31f966f';
-import { colourOf, el, html } from './waves.js?v=31f966f';
+import { attached } from '../core/attach.js?v=3127a3e';
+import { colourOf, el, html } from './waves.js?v=3127a3e';
 
 const W = 150, H = 34, MAX = 6;
 

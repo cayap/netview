@@ -2,7 +2,7 @@
 // stop and the next, and the end colours beyond the first and last. The colours are the theme's CSS variables (netview.css),
 // so the diagram and the legend change with it. Never touches the page.
 
-import { study } from '../core/studies.js?v=31f966f';
+import { study } from '../core/studies.js?v=3127a3e';
 
 const RAMP = [0, 1, 2, 3, 4].map(k => `var(--ramp-${k})`);
 

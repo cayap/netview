@@ -193,6 +193,358 @@
     "tOff": 2.2
    },
    "file": "pscad/2026-12-04_160029.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 16:54",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_165453",
+   "id": "matched_f_3lg_b3_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus3",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_165453.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 16:58",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_165836",
+   "id": "matched_f_3lg_b4_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus4",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_165836.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:02",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_170227",
+   "id": "matched_f_3lg_b5_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus5",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_170227.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:06",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_170651",
+   "id": "matched_f_3lg_b7_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus7",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_170651.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:10",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_171049",
+   "id": "matched_f_3lg_b8_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus8",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_171049.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:14",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_171440",
+   "id": "matched_f_3lg_b10_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus10",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_171440.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:18",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_171851",
+   "id": "matched_f_3lg_b11_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus11",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_171851.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:23",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_172336",
+   "id": "matched_f_3lg_b13_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus13",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_172336.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:27",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_172745",
+   "id": "matched_f_3lg_b14_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus14",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_172745.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:32",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_173202",
+   "id": "matched_f_3lg_b16_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus16",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_173202.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:36",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_173615",
+   "id": "matched_f_3lg_b17_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus17",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_173615.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:40",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_174016",
+   "id": "matched_f_3lg_b18_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus18",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_174016.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:44",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_174411",
+   "id": "matched_f_3lg_b19_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus19",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_174411.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:48",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_174807",
+   "id": "matched_f_3lg_b20_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus20",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_174807.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:52",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_175229",
+   "id": "matched_f_3lg_b21_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus21",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_175229.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 17:56",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_175641",
+   "id": "matched_f_3lg_b23_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus23",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_175641.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 18:00",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_180056",
+   "id": "matched_f_3lg_b24_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus24",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_180056.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 18:04",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_180457",
+   "id": "matched_f_3lg_b25_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus25",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_180457.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 18:09",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_180922",
+   "id": "matched_f_3lg_b26_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus26",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_180922.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 18:13",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_181325",
+   "id": "matched_f_3lg_b27_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus27",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_181325.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 18:17",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_181748",
+   "id": "matched_f_3lg_b28_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus28",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_181748.json"
+  },
+  {
+   "name": "PSCAD run 2026-12-04 18:21",
+   "kind": "pscad",
+   "scenario": "fault",
+   "run": "2026-12-04_182153",
+   "id": "matched_f_3lg_b29_rf1_on2_off2p2",
+   "config": "matched",
+   "fault": {
+    "type": "3LG",
+    "bus": "bus29",
+    "rf": 1.0,
+    "tOn": 2.0,
+    "tOff": 2.2
+   },
+   "file": "pscad/2026-12-04_182153.json"
   }
  ]
 }

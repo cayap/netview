@@ -1,6 +1,6 @@
 // The symbol reference: each kind of element drawn with the same functions as the diagram, beside its name. Built once; the
 // colours are the theme's, so it follows a change of theme.
-import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, flow, fault } from './symbols.js?v=31f966f';
+import { node, bus, branch, dcBus, dcBranch, conv, gen, load, shunt, flow, fault } from './symbols.js?v=3127a3e';
 
 const WIDTH = 44, HEIGHT = 32;       // of each picture, in screen pixels; the symbols are drawn at their size in the opening view
 const ACROSS = '4,16 40,16', DOWN = [22, 4, 22, 28];
